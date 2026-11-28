@@ -1,5 +1,8 @@
 import { createServer } from "vite";
+import { applyClientServerUrl } from "./setupServerUrl.js";
 import { createViteConfig } from "./viteConfig.js";
-const server = await createServer(createViteConfig());
-await server.listen();
-server.printUrls();
+if (applyClientServerUrl(process.argv.slice(2))) {
+  const server = await createServer(createViteConfig());
+  await server.listen();
+  server.printUrls();
+}

@@ -1,0 +1,16 @@
+{
+  "server": {
+    "port": 8080
+  },
+  "gameSpeed": 1,
+  "players": [
+    { "kind": "ai", "strategy": "weakestInRange", "count": 19 }
+  ],
+  "config": {
+    "matchDurationSeconds": 150,
+    "startCountdownSeconds": 1,
+    "dominationPercent": 100,
+    "planetDistribution": [20, 20, 20],
+    "seed": 1
+  }
+}

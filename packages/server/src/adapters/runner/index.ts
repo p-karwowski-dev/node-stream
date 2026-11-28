@@ -1,5 +1,6 @@
 export { createCommandLog } from "./commandLog.js";
 export type { CommandLog, CommandLogEntry } from "./commandLog.js";
+export { defaultGameSpeed, realTickIntervalMs } from "./gameSpeed.js";
 export { scheduleAt } from "./monotonicTimer.js";
 export type { ScheduledCall } from "./monotonicTimer.js";
 export { createPhaseTimer, tickPhaseOrder } from "./phaseTimer.js";

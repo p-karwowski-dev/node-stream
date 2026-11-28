@@ -27,6 +27,7 @@ export function fromMatchStarted(
 ): MatchView {
   return {
     config: message.config,
+    gameSpeed: message.gameSpeed,
     players: message.players,
     planets: message.planets,
     planetIndex: indexPlanets(message.planets),
@@ -43,6 +44,7 @@ export function fromMatchStarted(
 export function fromSnapshot(message: SnapshotMessage, receivedAt: number, myId: PlayerId, worldKey: number): MatchView {
   return {
     config: message.config,
+    gameSpeed: message.gameSpeed,
     players: message.players,
     planets: message.planets,
     planetIndex: indexPlanets(message.planets),

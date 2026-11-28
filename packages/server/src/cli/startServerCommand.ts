@@ -5,17 +5,16 @@ import type { LobbyHooks } from "../adapters/lobby/index.js";
 import { createConnectionHub, createReconnectTokens, startNetworkServer } from "../adapters/network/index.js";
 import type { NetworkServer } from "../adapters/network/index.js";
 import { CliError } from "./cliError.js";
-import { buildMatchConfig, resolveSeed } from "./configFile.js";
+import { loadGameSetup } from "./gameSetup/gameSetup.js";
+import { resolveSetupPath } from "./gameSetup/setupPath.js";
 import { parseIntegerOption, parseOptions } from "./options.js";
+import { defaultPort, maxPort, minPort } from "./portRange.js";
 
 const localHost = "127.0.0.1";
-const defaultPort = 8080;
-const minPort = 1;
-const maxPort = 65535;
 const noWinnerName = "none";
 
-function resolvePort(value: string | undefined): number {
-  const port = parseIntegerOption("port", value) ?? defaultPort;
+function resolvePort(value: string | undefined, setupPort: number | undefined): number {
+  const port = parseIntegerOption("port", value) ?? setupPort ?? defaultPort;
   if (port < minPort || port > maxPort) {
     throw new CliError(`--port must be an integer from ${minPort} to ${maxPort}`);
   }
@@ -54,19 +53,26 @@ export async function startServerCommand(args: string[]): Promise<void> {
     () =>
       parseArgs({
         args,
-        options: { port: { type: "string" } },
+        options: { port: { type: "string" }, setup: { type: "string" } },
         strict: true,
         allowPositionals: false,
       }).values,
   );
-  const port = resolvePort(values.port);
-  const seed = resolveSeed(undefined, undefined);
-  const config = buildMatchConfig({}, seed);
+  const setup = loadGameSetup(resolveSetupPath(values.setup));
+  const port = resolvePort(values.port, setup.port);
   const hub = createConnectionHub();
-  const lobby = createLobby({ config, outbox: hub, hooks: consoleHooks });
+  const lobby = createLobby({
+    config: setup.config,
+    gameSpeed: setup.gameSpeed,
+    initialAiStrategies: setup.aiStrategies,
+    outbox: hub,
+    hooks: consoleHooks,
+  });
   const tokens = createReconnectTokens();
   const server = await listenOrFail(() => startNetworkServer({ host: localHost, port, hub, lobby, tokens }), port);
-  console.log(`lobby open on ws://${localHost}:${server.port}, seed ${seed}`);
+  console.log(
+    `lobby open on ws://${localHost}:${server.port}, seed ${setup.config.seed}, setup ${setup.path}, ${setup.aiStrategies.length} AI players, game speed ${setup.gameSpeed}`,
+  );
   process.once("SIGINT", () => {
     lobby.stop();
     void server.close().then(() => console.log("server stopped"));

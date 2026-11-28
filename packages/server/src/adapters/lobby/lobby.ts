@@ -9,6 +9,7 @@ import type {
 } from "@node-stream/shared";
 import { MatchSetupError } from "../../core/match/index.js";
 import { findStrategy } from "../ai/index.js";
+import type { Strategy } from "../ai/index.js";
 import { errorMessage } from "./errorMessage.js";
 import { applyConfigChanges, validateLobbyConfig } from "./lobbyConfig.js";
 import type { LobbyOutbox } from "./lobbyOutbox.js";
@@ -32,6 +33,8 @@ export interface LobbyHooks {
 
 export interface LobbyOptions {
   readonly config: MatchConfig;
+  readonly gameSpeed: number;
+  readonly initialAiStrategies: readonly Strategy[];
   readonly outbox: LobbyOutbox;
   readonly hooks?: LobbyHooks;
 }
@@ -56,8 +59,11 @@ const wrongPhaseForReturn = "The match has not ended yet";
 const notHostText = "Only the host can do this";
 
 export function createLobby(options: LobbyOptions): Lobby {
-  const { outbox, hooks = {} } = options;
+  const { gameSpeed, outbox, hooks = {} } = options;
   const roster = createLobbyRoster();
+  for (const strategy of options.initialAiStrategies) {
+    roster.addAi(strategy);
+  }
   let config = options.config;
   let phase: LobbyPhase = "lobby";
   let session: MatchSession | undefined;
@@ -74,6 +80,7 @@ export function createLobby(options: LobbyOptions): Lobby {
     try {
       session = createMatchSession({
         config,
+        gameSpeed,
         players: roster.playerSetups(),
         aiPlayers: roster.aiPlayers(),
         outbox,

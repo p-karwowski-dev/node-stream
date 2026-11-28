@@ -8,7 +8,7 @@ export interface LoopCycleReport {
   readonly capHit: boolean;
 }
 export interface RealTimeLoopOptions {
-  readonly tickLengthMs: number;
+  readonly tickIntervalMs: number;
   readonly maxTicksPerCycle: number;
   readonly runTick: () => boolean;
   readonly onCycle?: (report: LoopCycleReport) => void;
@@ -19,17 +19,17 @@ export interface RealTimeLoop {
 }
 
 export function startRealTimeLoop(options: RealTimeLoopOptions): RealTimeLoop {
-  const { tickLengthMs, maxTicksPerCycle, runTick, onCycle } = options;
+  const { tickIntervalMs, maxTicksPerCycle, runTick, onCycle } = options;
   const startedAt = performance.now();
   let ticksRun = 0;
   let stopped = false;
   let pending: ScheduledCall | undefined;
   const scheduleNextCycle = () => {
-    pending = scheduleAt(startedAt + (ticksRun + 1) * tickLengthMs, cycle);
+    pending = scheduleAt(startedAt + (ticksRun + 1) * tickIntervalMs, cycle);
   };
   const cycle = () => {
     pending = undefined;
-    const dueTicks = Math.floor((performance.now() - startedAt) / tickLengthMs);
+    const dueTicks = Math.floor((performance.now() - startedAt) / tickIntervalMs);
     const behind = dueTicks - ticksRun;
     const count = Math.min(behind, maxTicksPerCycle);
     let ran = 0;

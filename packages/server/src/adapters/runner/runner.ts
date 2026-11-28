@@ -9,6 +9,7 @@ import type {
 import type { Match } from "../../core/match/index.js";
 import { createCommandLog } from "./commandLog.js";
 import type { CommandLogEntry } from "./commandLog.js";
+import { defaultGameSpeed, realTickIntervalMs } from "./gameSpeed.js";
 import { createPhaseTimer } from "./phaseTimer.js";
 import { startRealTimeLoop } from "./realTimeLoop.js";
 import type { LoopCycleReport } from "./realTimeLoop.js";
@@ -28,6 +29,7 @@ export interface RealTimeHooks extends RunnerHooks {
 }
 export interface RealTimeOptions {
   readonly maxCatchUpTicksPerCycle?: number;
+  readonly gameSpeed?: number;
 }
 export interface RealTimeRun {
   stop(): void;
@@ -95,7 +97,10 @@ export function createRunner(match: Match): Runner {
     },
     runRealTime: (hooks, options = {}) =>
       startRealTimeLoop({
-        tickLengthMs: match.view().config.tickLengthMs,
+        tickIntervalMs: realTickIntervalMs(
+          match.view().config.tickLengthMs,
+          options.gameSpeed ?? defaultGameSpeed
+        ),
         maxTicksPerCycle:
           options.maxCatchUpTicksPerCycle ?? defaultMaxCatchUpTicksPerCycle,
         onCycle: hooks.onCycle,

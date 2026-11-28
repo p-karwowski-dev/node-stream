@@ -27,6 +27,7 @@ export interface Notice {
 }
 export interface MatchView {
   readonly config: MatchConfig;
+  readonly gameSpeed: number;
   readonly players: readonly PlayerSnapshot[];
   readonly planets: readonly PlanetSnapshot[];
   readonly planetIndex: ReadonlyMap<PlanetId, number>;

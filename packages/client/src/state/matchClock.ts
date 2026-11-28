@@ -5,7 +5,8 @@ export function displayMatchTime(match: MatchView, now: number): number {
   if (match.tick === 0 || match.result !== null) {
     return tickTime;
   }
-  return tickTime + Math.min(Math.max(now - match.tickReceivedAt, 0), match.config.tickLengthMs);
+  const simulatedSinceTick = Math.max(now - match.tickReceivedAt, 0) * match.gameSpeed;
+  return tickTime + Math.min(simulatedSinceTick, match.config.tickLengthMs);
 }
 export function countdownRemainingSeconds(match: MatchView, now: number): number | null {
   if (match.countdownEndsAt === null) {

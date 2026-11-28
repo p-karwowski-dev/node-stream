@@ -5,6 +5,7 @@ import type {
   TickPhase,
 } from "@node-stream/shared";
 import type { BroadcastReport } from "../lobby/index.js";
+import { realTickIntervalMs } from "./gameSpeed.js";
 import { tickPhaseOrder } from "./phaseTimer.js";
 import { createProcessLoad } from "./processLoad.js";
 import type { LoopCycleReport } from "./realTimeLoop.js";
@@ -12,6 +13,7 @@ import type { TickTiming } from "./runner.js";
 import { summarize } from "./statSummary.js";
 export interface ServerStatsCollectorOptions {
   readonly tickLengthMs: number;
+  readonly gameSpeed: number;
   readonly windowMs?: number;
 }
 export interface ServerStatsCollector {
@@ -35,7 +37,8 @@ function summarizePhases(
 export function createServerStatsCollector(
   options: ServerStatsCollectorOptions
 ): ServerStatsCollector {
-  const { tickLengthMs } = options;
+  const { tickLengthMs, gameSpeed } = options;
+  const tickIntervalMs = realTickIntervalMs(tickLengthMs, gameSpeed);
   const windowMs = options.windowMs ?? statsWindowMs;
   const load = createProcessLoad();
   let windowStart = performance.now();
@@ -57,7 +60,7 @@ export function createServerStatsCollector(
       ticks: timings.length,
       tickLengthMs,
       stepMs: summarize(stepTimes),
-      budgetShare: summarize(stepTimes.map((stepMs) => stepMs / tickLengthMs)),
+      budgetShare: summarize(stepTimes.map((stepMs) => stepMs / tickIntervalMs)),
       phaseMs: summarizePhases(timings),
       serializeMs: summarize(broadcasts.map((report) => report.serializeMs)),
       sendMs: summarize(broadcasts.map((report) => report.sendMs)),

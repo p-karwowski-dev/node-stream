@@ -21,6 +21,7 @@ import type { LobbyOutbox } from "./lobbyOutbox.js";
 
 export interface MatchSessionOptions {
   readonly config: MatchConfig;
+  readonly gameSpeed: number;
   readonly players: readonly PlayerSetup[];
   readonly aiPlayers: readonly AiPlayer[];
   readonly outbox: LobbyOutbox;
@@ -41,7 +42,7 @@ export interface MatchSession {
 const millisecondsPerSecond = 1000;
 
 export function createMatchSession(options: MatchSessionOptions): MatchSession {
-  const { config, outbox, onEnded } = options;
+  const { config, gameSpeed, outbox, onEnded } = options;
   const match = createMatch(config, options.players);
   const runner = createRunner(match);
   const ai = createAiController(match.view(), options.aiPlayers, runner.submit);
@@ -58,6 +59,7 @@ export function createMatchSession(options: MatchSessionOptions): MatchSession {
       type: "matchStarted",
       countdownSeconds,
       config,
+      gameSpeed,
       players,
       planets,
       links,
@@ -66,6 +68,7 @@ export function createMatchSession(options: MatchSessionOptions): MatchSession {
   const snapshotMessage = (): SnapshotMessage => ({
     type: "snapshot",
     config,
+    gameSpeed,
     ...match.snapshot(),
     result,
   });
@@ -73,33 +76,37 @@ export function createMatchSession(options: MatchSessionOptions): MatchSession {
     countdown = undefined;
     const stats = createServerStatsCollector({
       tickLengthMs: config.tickLengthMs,
+      gameSpeed,
     });
-    run = runner.runRealTime({
-      beforeStep: ai.decide,
-      onTickTiming: stats.recordTick,
-      onCycle: stats.recordCycle,
-      onTick: (tickResult) => {
-        stats.recordBroadcast(
-          outbox.broadcast({
-            type: "tick",
-            tick: tickResult.tick,
-            events: tickResult.events,
-          })
-        );
-        const due = stats.takeIfDue(tickResult.tick);
-        if (due !== undefined) {
-          outbox.broadcast(due);
-        }
+    run = runner.runRealTime(
+      {
+        beforeStep: ai.decide,
+        onTickTiming: stats.recordTick,
+        onCycle: stats.recordCycle,
+        onTick: (tickResult) => {
+          stats.recordBroadcast(
+            outbox.broadcast({
+              type: "tick",
+              tick: tickResult.tick,
+              events: tickResult.events,
+            })
+          );
+          const due = stats.takeIfDue(tickResult.tick);
+          if (due !== undefined) {
+            outbox.broadcast(due);
+          }
+        },
+        onEnd: (lastTick, ending) => {
+          result = ending;
+          const remaining = stats.takeRemaining(lastTick);
+          if (remaining !== undefined) {
+            outbox.broadcast(remaining);
+          }
+          onEnded(lastTick, ending, runner.commandLog().length);
+        },
       },
-      onEnd: (lastTick, ending) => {
-        result = ending;
-        const remaining = stats.takeRemaining(lastTick);
-        if (remaining !== undefined) {
-          outbox.broadcast(remaining);
-        }
-        onEnded(lastTick, ending, runner.commandLog().length);
-      },
-    });
+      { gameSpeed }
+    );
   };
   outbox.broadcast(matchStartedMessage(config.startCountdownSeconds));
   countdown = scheduleAt(countdownEndsAt, startTicks);

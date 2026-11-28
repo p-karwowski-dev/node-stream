@@ -50,6 +50,8 @@ Real time needs 10 ticks per second, and one tick has a budget of 100 ms. All th
 node-stream/
   package.json                 workspaces: packages/*
   tsconfig.base.json           strict mode
+  gameSetup.json               default game setup for start-server and start-client
+  setups/                      scenario setup files
   docs/                        game-rules.md, game-design.md, game-ui.md
   tools/                       check script for the no-comments rule
   .kiro/steering/              code.md
@@ -67,7 +69,7 @@ node-stream/
           lobby/
           ai/
           runner/
-        cli/                   start server, headless match, benchmark
+        cli/                   start server, game setup file, headless match, benchmark
     client/                    Vite app: protocol, state, session, metrics (no UI code), ui (React), scene (three.js, WebGPU), browser; see game-ui.md
 ```
 
@@ -206,7 +208,7 @@ A match ends on `matchEnded`. The `ended` phase keeps the result available for d
 
 Drives `match.step()`.
 
-1. Real-time mode: schedules ticks from a monotonic clock so errors do not accumulate. If the server falls behind, it runs the missing ticks, up to a cap per cycle. The cap is 5 ticks per cycle (runner option `maxCatchUpTicksPerCycle`). Ticks beyond the cap run in the next cycle after a zero-delay yield, so network I/O is served in between. No tick is skipped.
+1. Real-time mode: schedules ticks from a monotonic clock so errors do not accumulate. One tick runs every `tickLengthMs ÷ gameSpeed` of real time. `gameSpeed` (default 1, a finite number greater than 0) is a runner option set from the game setup file (Section 10.5), not a game parameter: it is not in `MatchConfig` and is fixed for the life of the server. Simulated time stays `tick × tickLengthMs`, so results do not depend on the speed. The start countdown stays in real seconds. If the server falls behind, it runs the missing ticks, up to a cap per cycle. The cap is 5 ticks per cycle (runner option `maxCatchUpTicksPerCycle`). Ticks beyond the cap run in the next cycle after a zero-delay yield, so network I/O is served in between. No tick is skipped.
 2. Fast mode: steps without waiting. Used for headless matches and the benchmark. It is a runner option, not a game parameter.
 3. Hands each tick result to the network adapter and to the command log.
 4. Timing hooks (added in M7, used only in real-time mode). `onTickTiming({ tick, stepMs, phaseMs })` is called after each step when set; the runner then passes a phase timer to `match.step` and measures the step with `performance.now()`. Without the hook `match.step()` is called as before, so fast mode, `run-match` and the benchmark are unchanged. `onCycle({ ticksRun, backlogTicks, capHit })` is called after each real-time loop cycle: ticks run in the cycle, ticks still due after it, and whether the catch-up cap was hit. Scheduling is unchanged.
@@ -221,6 +223,7 @@ Drives `match.step()`.
 6. A disconnected human stays in the player list (`connected: false`). A disconnected host stays host and gets host rights back on reconnect.
 7. `setConfig` cannot lower `maxPlayers` below the current number of players. `startMatch` checks this again with the config.
 8. Commands sent during the countdown are accepted and apply in tick 1. After the match ends, the lobby stays in `ended` until the host sends `returnToLobby` or the server stops.
+9. Initial state from the game setup file (Section 10.5): the AI players listed in `players` are in the lobby before anyone joins, with IDs 1, 2, ... in file order, and `config` is the lobby config. The host edits both as usual. `gameSpeed` from the setup applies to every match of the server and is not editable in the lobby.
 
 ### 10.3 network
 
@@ -249,11 +252,13 @@ AI players run in the server and call the core directly. They do not use the net
 
 | Command        | Purpose                                                                                                |
 | -------------- | ------------------------------------------------------------------------------------------------------ |
-| `start-server` | Starts the WebSocket server and lobby on 127.0.0.1 (`--port`, default 8080)                            |
+| `start-server` | Loads the game setup file (`--setup <path>`, default `gameSetup.json` at the repo root), then starts the WebSocket server and lobby on 127.0.0.1. Port: `--port`, else `server.port` from the setup, else 8080 |
 | `run-match`    | Runs a headless match with AI players only, from a config file and seed. Prints the result and timing. |
 | `benchmark`    | Runs `run-match` for the default config and larger maps and reports ticks per second                   |
 
-Usage, options and the config file format are in `docs/README.md`.
+Game setup file (`cli/gameSetup/`): a JSON object with the optional fields `server` (`{ port }`), `gameSpeed`, `players` (entries `{ kind: "ai", strategy, count }`, expanded in order) and `config` (rules Section 3 names). The file is read once at startup; a changed file needs a restart. The client scripts `start-client` and `build-client` take the same `--setup` option and read only `server.port` from the file to build the server address `ws://127.0.0.1:<port>` (`VITE_SERVER_URL` overrides it); everything else reaches the client over the protocol.
+
+Usage, options, the setup file and the config file format are in `docs/README.md`.
 
 ### 10.6 metrics
 
@@ -261,7 +266,7 @@ Server measurements for the client overlay (`game-ui.md`, MVP client item 15). T
 
 1. Collected while a match runs in real time, always, whether or not a client shows them. Cost: about 14 `performance.now()` calls per tick plus process sampling once per window.
 2. Window: 1 second of wall-clock time, checked after each tick, so a window ends on a tick and lasts 1,000 ms or slightly more. A final partial window is sent after the last tick, unless a 1-second window already ended on the last tick (no window with 0 ticks is sent). `windowMs` is the measured length.
-3. Per tick: step time and its share of the tick budget (`stepMs ÷ tickLengthMs`), and the time of each phase 0 to 6.
+3. Per tick: step time and its share of the real tick interval (`stepMs ÷ (tickLengthMs ÷ gameSpeed)`), and the time of each phase 0 to 6. `serverStats.tickLengthMs` stays the config value.
 4. Per broadcast of a `tick` message (`adapters/network/connectionHub.ts`): serialize time (`JSON.stringify`), send time and bytes (UTF-8 length × recipients). Send time is only the synchronous part of `ws.send`; the socket writes later. Bytes count `tick` messages only, not `serverStats`, `matchStarted` or `snapshot`.
 5. Per window: process CPU (`process.cpuUsage`, user plus system time ÷ window length), event-loop utilization (`performance.eventLoopUtilization`), heap used and total (`process.memoryUsage`), and loop lag from the runner's cycle reports (cycles, cycles that hit the catch-up cap, largest backlog in ticks).
 6. Statistics are average, p95 (nearest rank, the `ceil(0.95 × n)`-th smallest value) and maximum (`adapters/runner/statSummary.ts`).
@@ -292,9 +297,9 @@ WebSocket, one JSON object per message with a `type` field.
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
 | `joined {playerId, token, isHost}`                                 | Reply to `join` and `reconnect`                                                                   |
 | `lobbyState {players, config, hostId}`                             | Sent on every lobby change. Each player has `id, name, kind, strategy, connected`.                |
-| `matchStarted {countdownSeconds, config, players, planets, links}` | Initial full state. Tick 0.                                                                       |
+| `matchStarted {countdownSeconds, config, gameSpeed, players, planets, links}` | Initial full state. Tick 0. `gameSpeed` is the runner speed (Section 10.1); the client multiplies the real time since the last `tick` by it for between-tick smoothing. |
 | `tick {tick, events}`                                              | One per tick, even with no events, so the client clock stays in sync                              |
-| `snapshot {config, tick, status, planets, links, ships, players, result}` | Full state for a reconnect after the countdown. `ships` lists every ship in flight with the fields of `shipDeparted`. `result` is the `matchEnded` event, or `null` while running. |
+| `snapshot {config, gameSpeed, tick, status, planets, links, ships, players, result}` | Full state for a reconnect after the countdown. `gameSpeed` as in `matchStarted`. `ships` lists every ship in flight with the fields of `shipDeparted`. `result` is the `matchEnded` event, or `null` while running. |
 | `error {code, message, configErrors}`                              | Invalid message, wrong phase, not host, invalid config. `configErrors` is empty unless `code` is `invalidConfig`. |
 | `serverStats {tick, windowMs, ticks, tickLengthMs, stepMs, budgetShare, phaseMs, serializeMs, sendMs, recipients, bytesPerTick, bytesPerSecond, cpuPercent, eventLoopUtilization, lag, heapUsedBytes, heapTotalBytes}` | Server measurements of the last window (Section 10.6). `stepMs`, `budgetShare`, `serializeMs`, `sendMs` and `bytesPerTick` are `{average, p95, max}`. `phaseMs` has one `{average, p95, max}` per phase: `commands`, `arrivals`, `production`, `shipBattle`, `planetBattle`, `dispatch`, `outcome`. `lag` is `{cycles, capHits, maxBacklogTicks}`. `tick` is the last tick of the window, `ticks` the ticks measured in it. `budgetShare` and `eventLoopUtilization` are fractions (0 to 1), `cpuPercent` is a percentage of one core. |
 
@@ -312,10 +317,11 @@ Ship positions are never sent. The client computes them from `departureTime`, `a
 
 ## 12. Configuration and validation
 
-1. Defaults live in `core/config`. The lobby holds an editable copy.
-2. `setConfig` validates the changes against rules Section 3.1. An invalid change is rejected with all the errors.
-3. The config is validated again in `createMatch`.
-4. The seed is generated when the config is created, so the lobby can display it.
+1. Defaults live in `core/config`. `start-server` builds the lobby config from the `config` object of the game setup file merged over these defaults, and the lobby holds an editable copy.
+2. The setup file is checked at startup: unknown fields, wrong JSON types, `validateConfig` (rules Section 3.1), the `server`, `gameSpeed` and `players` fields, and AI players not more than `maxPlayers`. All problems are reported together with the file path, one line per problem, and the server does not start.
+3. `setConfig` validates the changes against rules Section 3.1. An invalid change is rejected with all the errors.
+4. The config is validated again in `createMatch`.
+5. The seed is `config.seed` from the setup file, or is generated when the config is created, so the lobby can display it.
 
 ## 13. World generator
 
@@ -422,3 +428,4 @@ How to read it: "volume per planet" is the container volume divided by the place
 14. **Renderer.** Decided in M7: WebGPU only, no fallback. The client uses three.js `WebGPURenderer` with its own adapter and device, rejects any backend other than WebGPU after init, and shows an error screen when WebGPU is not available or the device is lost (`game-ui.md`, MVP client items 1 and 12).
 15. **Comment check coverage.** The no-comments check scans `.ts`, `.tsx`, `.js` and `.mjs`. TSL shader code is TypeScript and is scanned. There is no WGSL string in the code. String contents are never scanned. `.css` and `.html` are still not scanned.
 16. **Host handover and player-triggered return.** `returnToLobby` is host only. Allowing any player is open together with item 4.
+17. **Auto-play without a human host.** Starting a match from the setup file and watching AI players with no player seat needs an `autoStart` setup option and a minimal spectator mode (a connection that receives the match messages without being a player). To be revisited by the user. Today a host can watch AI players by joining, pressing Start and not claiming a planet: a player who has not claimed cannot be eliminated and receives every tick. This takes one player seat and a manual start.

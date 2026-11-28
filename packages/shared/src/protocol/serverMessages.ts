@@ -51,6 +51,7 @@ export interface MatchStartedMessage {
   readonly type: "matchStarted";
   readonly countdownSeconds: number;
   readonly config: MatchConfig;
+  readonly gameSpeed: number;
   readonly players: readonly PlayerSnapshot[];
   readonly planets: readonly PlanetSnapshot[];
   readonly links: readonly LinkSnapshot[];
@@ -65,6 +66,7 @@ export interface TickMessage {
 export interface SnapshotMessage {
   readonly type: "snapshot";
   readonly config: MatchConfig;
+  readonly gameSpeed: number;
   readonly tick: number;
   readonly status: MatchStatus;
   readonly planets: readonly PlanetSnapshot[];
