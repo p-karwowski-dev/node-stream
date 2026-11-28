@@ -396,3 +396,10 @@ How to read it: "volume per planet" is the container volume divided by the place
 7. **Stalemates.** In a one-hour 4-AI match (seed 1, `dominationPercent` 100) two players were eliminated and the other two held 565 and 432 planets until the timer. A long match can freeze. A mechanism to break it is not designed.
 8. **Benchmark coverage.** All runs use one seed and one strategy. Add multi-seed runs and long matches (the one-hour match ran at about 3,000 ticks per second with 4 AI players).
 9. **Real-time runner mode.** Decided in M5: the catch-up cap is 5 ticks per cycle (Section 10.1).
+10. **Client performance on large maps.** On the 8,000-planet map with about 14,000 ships in flight, the production client runs at 28 to 35 frames per second on an Apple M1 GPU. The default map runs at 60. The cost is the 8,000-row planet list and the 8,000 labels, not the ships. Virtualize the list and cull labels.
+11. **Per-planet ship count.** After the start, the protocol carries no per-planet ship count, so the client shows planet points. With `hopDelayTicks` above 0, ships wait on planets, and showing them needs a protocol change.
+12. **Client verification gaps.** Not checked in M6: Firefox and Safari, the Reconnect button after a server restart, and a non-host pressing Play again.
+13. **Client connection.** There is no automatic reconnect loop. A lost connection shows a banner with a Reconnect button.
+14. **Renderer.** The client uses three.js `WebGLRenderer`. Moving to `WebGPURenderer` with WebGL 2 fallback is open.
+15. **Comment check coverage.** The no-comments check scans `.ts`, `.tsx`, `.js` and `.mjs`. It does not scan `.css` or `.html`.
+16. **Host handover and player-triggered return.** `returnToLobby` is host only. Allowing any player is open together with item 4.
