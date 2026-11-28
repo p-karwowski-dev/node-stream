@@ -2,6 +2,7 @@ import type { GameEvent, PlanetId } from "@node-stream/shared";
 import { resolvePlanetBattle, resolveShipBattle } from "../combat/index.js";
 import { dispatchOwnerFleet } from "../dispatch/index.js";
 import type { MatchState } from "./matchState.js";
+import type { TickPhaseListener } from "./tickPhaseListener.js";
 function releaseEmptyFleets(state: MatchState, occupied: readonly PlanetId[]): void {
   for (const planetId of occupied) {
     state.fleets.releaseEmpty(planetId);
@@ -38,14 +39,20 @@ function runDispatch(state: MatchState, occupied: readonly PlanetId[], tick: num
     }
   }
 }
-export function runPlanetPhases(state: MatchState, tick: number): GameEvent[] {
+export function runPlanetPhases(state: MatchState, tick: number, onPhase?: TickPhaseListener): GameEvent[] {
+  onPhase?.("shipBattle", "start");
   const occupied = state.fleets.occupiedPlanets();
   const events: GameEvent[] = [];
   runShipBattles(state, occupied);
   releaseEmptyFleets(state, occupied);
+  onPhase?.("shipBattle", "end");
+  onPhase?.("planetBattle", "start");
   runPlanetBattles(state, occupied, events);
   releaseEmptyFleets(state, occupied);
+  onPhase?.("planetBattle", "end");
+  onPhase?.("dispatch", "start");
   runDispatch(state, occupied, tick, events);
   releaseEmptyFleets(state, occupied);
+  onPhase?.("dispatch", "end");
   return events;
 }

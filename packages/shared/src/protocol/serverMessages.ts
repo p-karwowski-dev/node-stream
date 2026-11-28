@@ -9,6 +9,7 @@ import type {
   PlayerSnapshot,
   ShipInFlightSnapshot,
 } from "../types/snapshot.js";
+import type { ServerStatsMessage } from "./serverStatsMessage.js";
 
 export type ErrorCode =
   | "invalidMessage"
@@ -86,4 +87,5 @@ export type ServerMessage =
   | MatchStartedMessage
   | TickMessage
   | SnapshotMessage
+  | ServerStatsMessage
   | ErrorMessage;

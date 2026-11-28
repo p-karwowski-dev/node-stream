@@ -1,4 +1,4 @@
-import { Group } from "three";
+import { Group } from "three/webgpu";
 import { CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 import type { PlanetSnapshot } from "@node-stream/shared";
 export interface PlanetLabels {

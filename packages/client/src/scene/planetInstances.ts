@@ -1,4 +1,4 @@
-import { Color, InstancedMesh, MeshBasicMaterial, Object3D, SphereGeometry } from "three";
+import { Color, InstancedMesh, MeshBasicMaterial, Object3D, SphereGeometry } from "three/webgpu";
 import type { PlanetId, PlanetSnapshot, PlayerId } from "@node-stream/shared";
 import { relationColours } from "../palette/relationColours.js";
 import { planetRelation } from "../state/index.js";

@@ -1,19 +1,30 @@
+import { performance } from "node:perf_hooks";
 import type {
   Command,
   MatchEndedEvent,
   PlayerId,
+  TickPhase,
   TickResult,
 } from "@node-stream/shared";
 import type { Match } from "../../core/match/index.js";
 import { createCommandLog } from "./commandLog.js";
 import type { CommandLogEntry } from "./commandLog.js";
+import { createPhaseTimer } from "./phaseTimer.js";
 import { startRealTimeLoop } from "./realTimeLoop.js";
+import type { LoopCycleReport } from "./realTimeLoop.js";
+export interface TickTiming {
+  readonly tick: number;
+  readonly stepMs: number;
+  readonly phaseMs: Readonly<Record<TickPhase, number>>;
+}
 export interface RunnerHooks {
   readonly beforeStep?: () => void;
+  readonly onTickTiming?: (timing: TickTiming) => void;
   readonly onTick?: (result: TickResult) => void;
 }
 export interface RealTimeHooks extends RunnerHooks {
   readonly onEnd: (lastTick: number, ending: MatchEndedEvent) => void;
+  readonly onCycle?: (report: LoopCycleReport) => void;
 }
 export interface RealTimeOptions {
   readonly maxCatchUpTicksPerCycle?: number;
@@ -47,6 +58,7 @@ function findMatchEnded(result: TickResult): MatchEndedEvent | undefined {
 }
 export function createRunner(match: Match): Runner {
   const log = createCommandLog();
+  const timer = createPhaseTimer();
   let pending: PendingCommand[] = [];
   const recordPending = (tick: number) => {
     for (const { playerId, command } of pending) {
@@ -54,9 +66,16 @@ export function createRunner(match: Match): Runner {
     }
     pending = [];
   };
+  const timedStep = (onTickTiming: (timing: TickTiming) => void): TickResult => {
+    const started = performance.now();
+    const result = match.step(timer.listener);
+    const stepMs = performance.now() - started;
+    onTickTiming({ tick: result.tick, stepMs, phaseMs: timer.take() });
+    return result;
+  };
   const stepOnce = (hooks: RunnerHooks): StepOutcome => {
     hooks.beforeStep?.();
-    const result = match.step();
+    const result = hooks.onTickTiming === undefined ? match.step() : timedStep(hooks.onTickTiming);
     recordPending(result.tick);
     hooks.onTick?.(result);
     return { result, ending: findMatchEnded(result) };
@@ -79,6 +98,7 @@ export function createRunner(match: Match): Runner {
         tickLengthMs: match.view().config.tickLengthMs,
         maxTicksPerCycle:
           options.maxCatchUpTicksPerCycle ?? defaultMaxCatchUpTicksPerCycle,
+        onCycle: hooks.onCycle,
         runTick: () => {
           const { result, ending } = stepOnce(hooks);
           if (ending === undefined) {

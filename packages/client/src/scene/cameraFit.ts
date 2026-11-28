@@ -1,5 +1,5 @@
-import { Box3, Sphere, Vector3 } from "three";
-import type { PerspectiveCamera } from "three";
+import { Box3, Sphere, Vector3 } from "three/webgpu";
+import type { PerspectiveCamera } from "three/webgpu";
 import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { PlanetSnapshot } from "@node-stream/shared";
 const viewDirection = new Vector3(0, 0.6, 1).normalize();

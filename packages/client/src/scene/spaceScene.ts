@@ -1,34 +1,47 @@
-import { PerspectiveCamera, Scene, WebGLRenderer } from "three";
+import { PerspectiveCamera, Scene } from "three/webgpu";
+import type { WebGPURenderer } from "three/webgpu";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
 import type { PlanetId } from "@node-stream/shared";
 import { fitCameraToPlanets } from "./cameraFit.js";
+import type { FrameMeasurement, GpuPassKind } from "../metrics/index.js";
+import { createGpuTimer } from "./gpuTimer.js";
 import { attachPlanetPicker } from "./planetPicker.js";
 import type { SceneFrame } from "./sceneFrame.js";
 import { createSceneWorld } from "./sceneWorld.js";
 import type { SceneWorld } from "./sceneWorld.js";
 export interface SpaceSceneOptions {
+  readonly renderer: WebGPURenderer;
   readonly container: HTMLElement;
   readonly onPlanetClick: (planetId: PlanetId) => void;
   readonly readFrame: () => SceneFrame | null;
+  readonly measurement: FrameMeasurement;
+  readonly timestampQuery: boolean;
+  readonly maxStorageBufferBindingSize: number;
 }
 export interface SpaceScene {
   dispose(): void;
 }
 const fieldOfViewDegrees = 50;
-const backgroundColour = 0x000000;
+const timedPassKinds: readonly GpuPassKind[] = ["render", "compute"];
 export function createSpaceScene(options: SpaceSceneOptions): SpaceScene {
-  const { container, onPlanetClick, readFrame } = options;
-  const renderer = new WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(window.devicePixelRatio);
-  renderer.setClearColor(backgroundColour);
+  const { renderer, container, onPlanetClick, readFrame, measurement, timestampQuery, maxStorageBufferBindingSize } = options;
   const labelRenderer = new CSS2DRenderer();
   labelRenderer.domElement.className = "label-layer";
   container.append(renderer.domElement, labelRenderer.domElement);
   const scene = new Scene();
   const camera = new PerspectiveCamera(fieldOfViewDegrees, 1);
   const controls = new OrbitControls(camera, renderer.domElement);
+  const gpuTimer = createGpuTimer(renderer, timestampQuery, timedPassKinds);
   let world: SceneWorld | undefined;
+  let wasMeasuring = false;
+  let labelsShown = true;
+  const showLabels = (visible: boolean) => {
+    if (visible !== labelsShown) {
+      labelsShown = visible;
+      labelRenderer.domElement.style.display = visible ? "" : "none";
+    }
+  };
   const resize = () => {
     const width = Math.max(container.clientWidth, 1);
     const height = Math.max(container.clientHeight, 1);
@@ -46,30 +59,48 @@ export function createSpaceScene(options: SpaceSceneOptions): SpaceScene {
     planets: () => world?.planets,
     onPick: onPlanetClick,
   });
-  renderer.setAnimationLoop(() => {
+  void renderer.setAnimationLoop(() => {
     const frame = readFrame();
     if (frame === null) {
       return;
     }
+    const measuring = measurement.isActive();
+    gpuTimer.setEnabled(measuring);
+    if (measuring) {
+      measurement.frameStarted(performance.now());
+    } else if (wasMeasuring) {
+      measurement.stop();
+    }
+    wasMeasuring = measuring;
     if (world?.worldKey !== frame.match.worldKey) {
       world?.dispose();
-      world = createSceneWorld(scene, frame);
+      world = createSceneWorld(scene, frame, renderer, maxStorageBufferBindingSize);
       fitCameraToPlanets(camera, controls, frame.match.planets);
     }
     world.draw(frame);
     controls.update();
     renderer.render(scene, camera);
-    labelRenderer.render(scene, camera);
+    showLabels(measurement.areLabelsVisible());
+    if (labelsShown) {
+      labelRenderer.render(scene, camera);
+    }
+    if (measuring) {
+      measurement.frameEnded(performance.now(), { match: frame.match, shipCapacity: world.shipCapacity() });
+      gpuTimer.collect(measurement.gpuTime);
+    }
   });
   return {
     dispose: () => {
-      renderer.setAnimationLoop(null);
+      void renderer.setAnimationLoop(null);
+      gpuTimer.setEnabled(false);
+      if (wasMeasuring) {
+        measurement.stop();
+      }
       resizeObserver.disconnect();
       detachPicker();
       controls.dispose();
       world?.dispose();
       world = undefined;
-      renderer.dispose();
       renderer.domElement.remove();
       labelRenderer.domElement.remove();
     },

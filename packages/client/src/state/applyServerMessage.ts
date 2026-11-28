@@ -57,6 +57,8 @@ export function applyServerMessage(state: ClientState, message: ServerMessage, r
     }
     case "tick":
       return applyTickMessage(state, message, receivedAt);
+    case "serverStats":
+      return state;
     case "error":
       return withNotice({ ...state, configErrors: message.configErrors }, errorText(message));
   }

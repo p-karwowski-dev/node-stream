@@ -19,12 +19,13 @@ import { claimStartingPlanetsForAi } from "./aiClaims.js";
 import { MatchSetupError } from "./matchSetupError.js";
 import type { MatchState } from "./matchState.js";
 import { createSnapshot } from "./snapshot.js";
+import type { TickPhaseListener } from "./tickPhaseListener.js";
 import { runTick } from "./tickPipeline.js";
 import { createMatchView } from "./view.js";
 import type { MatchView } from "./view.js";
 export interface Match {
   submit(playerId: PlayerId, command: Command): void;
-  step(): TickResult;
+  step(onPhase?: TickPhaseListener): TickResult;
   snapshot(): MatchSnapshot;
   view(): MatchView;
 }
@@ -61,7 +62,7 @@ export function createMatch(config: MatchConfig, players: readonly PlayerSetup[]
         state.commands.push({ playerId, command });
       }
     },
-    step: () => runTick(state),
+    step: (onPhase) => runTick(state, onPhase),
     snapshot: () => createSnapshot(state),
     view: () => view,
   };

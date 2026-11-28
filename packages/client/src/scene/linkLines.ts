@@ -1,4 +1,4 @@
-import { BufferGeometry, Color, Float32BufferAttribute, LineBasicMaterial, LineSegments } from "three";
+import { BufferGeometry, Color, Float32BufferAttribute, LineBasicMaterial, LineSegments } from "three/webgpu";
 import type { PlayerId } from "@node-stream/shared";
 import { relationColours } from "../palette/relationColours.js";
 import { findPlanet, planetRelation } from "../state/index.js";

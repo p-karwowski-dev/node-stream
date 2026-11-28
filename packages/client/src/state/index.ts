@@ -13,7 +13,7 @@ export { createClientStore } from "./clientStore.js";
 export type { ClientStore } from "./clientStore.js";
 export { configParameters, formatConfigValue, parseConfigDrafts } from "./configDraft.js";
 export type { ConfigDraftResult, ConfigDrafts } from "./configDraft.js";
-export { countdownRemainingSeconds, displayMatchTime, shipProgress } from "./matchClock.js";
+export { countdownRemainingSeconds, displayMatchTime } from "./matchClock.js";
 export { rejectionText, winnerLine } from "./noticeText.js";
 export { choosePlanet } from "./planetChoice.js";
 export type { PlanetChoice } from "./planetChoice.js";

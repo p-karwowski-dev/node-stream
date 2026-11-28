@@ -1,4 +1,12 @@
-import type { ClientMessage, Command, ConfigChanges, PlanetId, PlayerId, ServerMessage } from "@node-stream/shared";
+import type {
+  ClientMessage,
+  Command,
+  ConfigChanges,
+  PlanetId,
+  PlayerId,
+  ServerMessage,
+  ServerStatsMessage,
+} from "@node-stream/shared";
 import { createCommandIdSource, createGameConnection } from "../protocol/index.js";
 import type { GameConnection } from "../protocol/index.js";
 import { applyServerMessage, choosePlanet, withNotice } from "../state/index.js";
@@ -9,6 +17,7 @@ export interface GameClientOptions {
   readonly tokens: TokenStore;
   readonly store: ClientStore;
   readonly now: () => number;
+  readonly onServerStats?: (message: ServerStatsMessage) => void;
 }
 export interface GameClient {
   connect(): void;
@@ -29,7 +38,7 @@ const disconnectedText = "Disconnected from the server";
 type WithoutCommandId<Each> = Each extends Command ? Omit<Each, "commandId"> : never;
 type CommandWithoutId = WithoutCommandId<Command>;
 export function createGameClient(options: GameClientOptions): GameClient {
-  const { url, tokens, store, now } = options;
+  const { url, tokens, store, now, onServerStats } = options;
   const commandIds = createCommandIdSource();
   let connection: GameConnection | undefined;
   const send = (message: ClientMessage) => connection?.send(message);
@@ -42,6 +51,9 @@ export function createGameClient(options: GameClientOptions): GameClient {
     store.update((state) => (state.selectedSourceId === selectedSourceId ? state : { ...state, selectedSourceId }));
   const receive = (message: ServerMessage) => {
     store.update((state) => applyServerMessage(state, message, now()));
+    if (message.type === "serverStats") {
+      onServerStats?.(message);
+    }
     if (message.type === "joined") {
       tokens.save(message.token);
     }

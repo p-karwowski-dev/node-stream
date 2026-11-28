@@ -1,3 +1,4 @@
+import { performance } from "node:perf_hooks";
 import type { PlayerId, ServerMessage } from "@node-stream/shared";
 import type { LobbyOutbox } from "../lobby/index.js";
 import { replacedConnectionCloseCode } from "./messageLimits.js";
@@ -35,10 +36,19 @@ export function createConnectionHub(): ConnectionHub {
       connections.get(playerId)?.send(JSON.stringify(message));
     },
     broadcast: (message) => {
+      const serializeStarted = performance.now();
       const text = JSON.stringify(message);
+      const sendStarted = performance.now();
       for (const connection of connections.values()) {
         connection.send(text);
       }
+      const sendEnded = performance.now();
+      return {
+        bytes: Buffer.byteLength(text) * connections.size,
+        recipients: connections.size,
+        serializeMs: sendStarted - serializeStarted,
+        sendMs: sendEnded - sendStarted,
+      };
     },
   };
 }

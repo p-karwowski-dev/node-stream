@@ -21,3 +21,4 @@ export type {
   SnapshotMessage,
   TickMessage,
 } from "./serverMessages.js";
+export type { LoopLagStats, ServerStatsMessage, StatSummary } from "./serverStatsMessage.js";

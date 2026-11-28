@@ -1,5 +1,5 @@
-import { Raycaster, Vector2 } from "three";
-import type { Camera } from "three";
+import { Raycaster, Vector2 } from "three/webgpu";
+import type { Camera } from "three/webgpu";
 import type { PlanetId } from "@node-stream/shared";
 import type { PlanetInstances } from "./planetInstances.js";
 export interface PlanetPickerOptions {

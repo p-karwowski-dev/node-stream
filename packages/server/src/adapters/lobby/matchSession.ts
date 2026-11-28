@@ -11,7 +11,11 @@ import type {
 import { createMatch } from "../../core/match/index.js";
 import { createAiController } from "../ai/index.js";
 import type { AiPlayer } from "../ai/index.js";
-import { createRunner, scheduleAt } from "../runner/index.js";
+import {
+  createRunner,
+  createServerStatsCollector,
+  scheduleAt,
+} from "../runner/index.js";
 import type { RealTimeRun, ScheduledCall } from "../runner/index.js";
 import type { LobbyOutbox } from "./lobbyOutbox.js";
 
@@ -20,7 +24,11 @@ export interface MatchSessionOptions {
   readonly players: readonly PlayerSetup[];
   readonly aiPlayers: readonly AiPlayer[];
   readonly outbox: LobbyOutbox;
-  readonly onEnded: (lastTick: number, ending: MatchEndedEvent, commandLogEntries: number) => void;
+  readonly onEnded: (
+    lastTick: number,
+    ending: MatchEndedEvent,
+    commandLogEntries: number
+  ) => void;
 }
 
 export interface MatchSession {
@@ -37,22 +45,58 @@ export function createMatchSession(options: MatchSessionOptions): MatchSession {
   const match = createMatch(config, options.players);
   const runner = createRunner(match);
   const ai = createAiController(match.view(), options.aiPlayers, runner.submit);
-  const countdownEndsAt = performance.now() + config.startCountdownSeconds * millisecondsPerSecond;
+  const countdownEndsAt =
+    performance.now() + config.startCountdownSeconds * millisecondsPerSecond;
   let countdown: ScheduledCall | undefined;
   let run: RealTimeRun | undefined;
   let result: MatchEndedEvent | null = null;
-  const matchStartedMessage = (countdownSeconds: number): MatchStartedMessage => {
+  const matchStartedMessage = (
+    countdownSeconds: number
+  ): MatchStartedMessage => {
     const { players, planets, links } = match.snapshot();
-    return { type: "matchStarted", countdownSeconds, config, players, planets, links };
+    return {
+      type: "matchStarted",
+      countdownSeconds,
+      config,
+      players,
+      planets,
+      links,
+    };
   };
-  const snapshotMessage = (): SnapshotMessage => ({ type: "snapshot", config, ...match.snapshot(), result });
+  const snapshotMessage = (): SnapshotMessage => ({
+    type: "snapshot",
+    config,
+    ...match.snapshot(),
+    result,
+  });
   const startTicks = () => {
     countdown = undefined;
+    const stats = createServerStatsCollector({
+      tickLengthMs: config.tickLengthMs,
+    });
     run = runner.runRealTime({
       beforeStep: ai.decide,
-      onTick: (tickResult) => outbox.broadcast({ type: "tick", tick: tickResult.tick, events: tickResult.events }),
+      onTickTiming: stats.recordTick,
+      onCycle: stats.recordCycle,
+      onTick: (tickResult) => {
+        stats.recordBroadcast(
+          outbox.broadcast({
+            type: "tick",
+            tick: tickResult.tick,
+            events: tickResult.events,
+          })
+        );
+        const due = stats.takeIfDue(tickResult.tick);
+        if (due !== undefined) {
+          outbox.broadcast(due);
+        }
+      },
       onEnd: (lastTick, ending) => {
         result = ending;
+        const remaining = stats.takeRemaining(lastTick);
+        if (remaining !== undefined) {
+          outbox.broadcast(remaining);
+        }
         onEnded(lastTick, ending, runner.commandLog().length);
       },
     });
@@ -67,7 +111,9 @@ export function createMatchSession(options: MatchSessionOptions): MatchSession {
         outbox.sendTo(playerId, snapshotMessage());
         return;
       }
-      const remainingSeconds = Math.max(0, countdownEndsAt - performance.now()) / millisecondsPerSecond;
+      const remainingSeconds =
+        Math.max(0, countdownEndsAt - performance.now()) /
+        millisecondsPerSecond;
       outbox.sendTo(playerId, matchStartedMessage(remainingSeconds));
     },
     stop: () => {

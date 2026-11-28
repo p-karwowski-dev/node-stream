@@ -31,6 +31,7 @@ Not in the MVP: accounts, database, matchmaking, multi-machine scaling, anti-che
 | Code rule            | No comments in code files. A check script enforces this.                                |
 | Matches              | One match at a time, one process, one thread                                            |
 | Client               | Browser first. Electron is added later.                                                 |
+| Client renderer      | WebGPU only (three.js `WebGPURenderer`); no WebGL                                       |
 | Time                 | Simulated: tick `n` ends at `n × tickLengthMs` (rules Section 6.4)                      |
 
 Why a single thread is enough: a tick handles only the ships that arrive or are produced in that tick, not every ship in flight (Section 6). Benchmark results from milestone M4 (seed 1, 20 AI players, `npm run benchmark`):
@@ -67,7 +68,7 @@ node-stream/
           ai/
           runner/
         cli/                   start server, headless match, benchmark
-    client/                    Vite app: protocol, state, session (no UI code), ui (React), scene (three.js); see game-ui.md
+    client/                    Vite app: protocol, state, session, metrics (no UI code), ui (React), scene (three.js, WebGPU), browser; see game-ui.md
 ```
 
 Dependency rule: `core` imports only `shared` and itself. `adapters` import `core` and `shared`. `cli` imports adapters. Nothing in `core` touches the network, timers, files or the wall clock.
@@ -99,7 +100,7 @@ Each module lives in its own folder under `server/src/core/` and exposes a small
 | --------------------------------- | ------------------------------------------------------------------------------------------ |
 | `createMatch(config, players)`    | Validates the config, generates the world, returns a match. AI players claim planets here. |
 | `match.submit(playerId, command)` | Adds a command to the queue for the next tick. Returns nothing.                            |
-| `match.step()`                    | Runs one tick. Returns the tick number and its events.                                     |
+| `match.step(onPhase?)`            | Runs one tick. Returns the tick number and its events. The optional listener is described in Section 7, note 5. |
 | `match.snapshot()`                | Returns the full state, used for reconnect and by AI players.                              |
 | `match.view()`                    | Read-only view of the world for AI strategies.                                             |
 
@@ -166,6 +167,7 @@ Notes:
 2. Phases 3 to 5 visit only occupied planets. With a hop delay of 0 this set is empty after every tick.
 3. Phase 2 touches every owned planet, but only on production ticks.
 4. Each phase returns events. The tick result is the combined list.
+5. Phase listener (added in M7 for measurements). `match.step(onPhase)` takes an optional `TickPhaseListener` (`(phase: TickPhase, boundary: "start" | "end") => void`, `core/match/tickPhaseListener.ts`). It is called at the start and end of each phase 0 to 6, in order (`commands`, `arrivals`, `production`, `shipBattle`, `planetBattle`, `dispatch`, `outcome`). Phase 3 includes finding the occupied planets. Releasing empty fleets counts toward the phase it follows. Phase 6 includes collecting the `planetChanged` events. A tick of an ended match announces nothing. The core reads no clock: the runner measures the time between the calls. Without a listener the same calls run in the same order, and with one the events and the result are the same.
 
 ## 8. Events
 
@@ -207,6 +209,7 @@ Drives `match.step()`.
 1. Real-time mode: schedules ticks from a monotonic clock so errors do not accumulate. If the server falls behind, it runs the missing ticks, up to a cap per cycle. The cap is 5 ticks per cycle (runner option `maxCatchUpTicksPerCycle`). Ticks beyond the cap run in the next cycle after a zero-delay yield, so network I/O is served in between. No tick is skipped.
 2. Fast mode: steps without waiting. Used for headless matches and the benchmark. It is a runner option, not a game parameter.
 3. Hands each tick result to the network adapter and to the command log.
+4. Timing hooks (added in M7, used only in real-time mode). `onTickTiming({ tick, stepMs, phaseMs })` is called after each step when set; the runner then passes a phase timer to `match.step` and measures the step with `performance.now()`. Without the hook `match.step()` is called as before, so fast mode, `run-match` and the benchmark are unchanged. `onCycle({ ticksRun, backlogTicks, capHit })` is called after each real-time loop cycle: ticks run in the cycle, ticks still due after it, and whether the catch-up cap was hit. Scheduling is unchanged.
 
 ### 10.2 lobby
 
@@ -252,6 +255,18 @@ AI players run in the server and call the core directly. They do not use the net
 
 Usage, options and the config file format are in `docs/README.md`.
 
+### 10.6 metrics
+
+Server measurements for the client overlay (`game-ui.md`, MVP client item 15). They live in `adapters/runner` and `adapters/network`; the core only announces phases (Section 7, note 5).
+
+1. Collected while a match runs in real time, always, whether or not a client shows them. Cost: about 14 `performance.now()` calls per tick plus process sampling once per window.
+2. Window: 1 second of wall-clock time, checked after each tick, so a window ends on a tick and lasts 1,000 ms or slightly more. A final partial window is sent after the last tick, unless a 1-second window already ended on the last tick (no window with 0 ticks is sent). `windowMs` is the measured length.
+3. Per tick: step time and its share of the tick budget (`stepMs ÷ tickLengthMs`), and the time of each phase 0 to 6.
+4. Per broadcast of a `tick` message (`adapters/network/connectionHub.ts`): serialize time (`JSON.stringify`), send time and bytes (UTF-8 length × recipients). Send time is only the synchronous part of `ws.send`; the socket writes later. Bytes count `tick` messages only, not `serverStats`, `matchStarted` or `snapshot`.
+5. Per window: process CPU (`process.cpuUsage`, user plus system time ÷ window length), event-loop utilization (`performance.eventLoopUtilization`), heap used and total (`process.memoryUsage`), and loop lag from the runner's cycle reports (cycles, cycles that hit the catch-up cap, largest backlog in ticks).
+6. Statistics are average, p95 (nearest rank, the `ceil(0.95 × n)`-th smallest value) and maximum (`adapters/runner/statSummary.ts`).
+7. AI decision time is not measured separately. It runs before each step, outside the step time, and shows in process CPU and event-loop utilization.
+
 ## 11. Protocol
 
 WebSocket, one JSON object per message with a `type` field.
@@ -281,10 +296,13 @@ WebSocket, one JSON object per message with a `type` field.
 | `tick {tick, events}`                                              | One per tick, even with no events, so the client clock stays in sync                              |
 | `snapshot {config, tick, status, planets, links, ships, players, result}` | Full state for a reconnect after the countdown. `ships` lists every ship in flight with the fields of `shipDeparted`. `result` is the `matchEnded` event, or `null` while running. |
 | `error {code, message, configErrors}`                              | Invalid message, wrong phase, not host, invalid config. `configErrors` is empty unless `code` is `invalidConfig`. |
+| `serverStats {tick, windowMs, ticks, tickLengthMs, stepMs, budgetShare, phaseMs, serializeMs, sendMs, recipients, bytesPerTick, bytesPerSecond, cpuPercent, eventLoopUtilization, lag, heapUsedBytes, heapTotalBytes}` | Server measurements of the last window (Section 10.6). `stepMs`, `budgetShare`, `serializeMs`, `sendMs` and `bytesPerTick` are `{average, p95, max}`. `phaseMs` has one `{average, p95, max}` per phase: `commands`, `arrivals`, `production`, `shipBattle`, `planetBattle`, `dispatch`, `outcome`. `lag` is `{cycles, capHits, maxBacklogTicks}`. `tick` is the last tick of the window, `ticks` the ticks measured in it. `budgetShare` and `eventLoopUtilization` are fractions (0 to 1), `cpuPercent` is a percentage of one core. |
 
 A `reconnect` during the countdown gets `matchStarted` with the remaining `countdownSeconds` instead of a `snapshot`.
 
 `returnToLobby` in another phase gets `wrongPhase`, and from a player who is not the host it gets `notHost`. On success every connected player gets `lobbyState`.
+
+`serverStats` is sent to every connected human once per second while the match runs, and once more right after the last tick (the final partial window; skipped when the last 1-second window already ended on that tick). It is not sent in the lobby, during the countdown or after the match.
 
 Error codes: `invalidMessage`, `messageTooLarge`, `notJoined`, `alreadyJoined`, `unknownToken`, `wrongPhase`, `notHost`, `lobbyFull`, `unknownStrategy`, `notAiPlayer`, `invalidConfig`, `emptyWorld`. Only `invalidMessage` and `messageTooLarge` count toward the disconnect limit (Section 10.3).
 
@@ -378,6 +396,7 @@ How to read it: "volume per planet" is the container volume divided by the place
 | M4  | Headless runner, AI strategy, benchmark | AI-only matches run in fast mode. Ticks per second on the default config are measured. |
 | M5  | Lobby and network                       | A client can join, configure, add AI, start, claim, link, reconnect and see the result |
 | M6  | Client connection                       | The UI plays a match end to end (see `game-ui.md`)                                     |
+| M7  | WebGPU renderer and measurements        | The client renders only with WebGPU (ships positioned by a compute shader), shows an error screen without WebGPU, and the F1 overlay shows and exports client and server measurements (see `game-ui.md`) |
 
 ## 16. Open items
 
@@ -396,10 +415,10 @@ How to read it: "volume per planet" is the container volume divided by the place
 7. **Stalemates.** In a one-hour 4-AI match (seed 1, `dominationPercent` 100) two players were eliminated and the other two held 565 and 432 planets until the timer. A long match can freeze. A mechanism to break it is not designed.
 8. **Benchmark coverage.** All runs use one seed and one strategy. Add multi-seed runs and long matches (the one-hour match ran at about 3,000 ticks per second with 4 AI players).
 9. **Real-time runner mode.** Decided in M5: the catch-up cap is 5 ticks per cycle (Section 10.1).
-10. **Client performance on large maps.** On the 8,000-planet map with about 14,000 ships in flight, the production client runs at 28 to 35 frames per second on an Apple M1 GPU. The default map runs at 60. The cost is the 8,000-row planet list and the 8,000 labels, not the ships. Virtualize the list and cull labels.
+10. **Client performance on large maps.** On the 8,000-planet map with about 14,000 ships in flight, the M6 production client ran at 28 to 35 frames per second on an Apple M1 GPU. The default map ran at 60. The cost is the 8,000-row planet list and the 8,000 labels, not the ships. M7 measured it again with the overlay switches: the labels cost about 19 ms of CPU time per frame, the ships less than 0.1 ms of GPU compute time (`game-ui.md`, MVP client item 11; preliminary, taken at a 30 fps battery cap, to be confirmed by the user). Virtualize the list and cull labels.
 11. **Per-planet ship count.** After the start, the protocol carries no per-planet ship count, so the client shows planet points. With `hopDelayTicks` above 0, ships wait on planets, and showing them needs a protocol change.
 12. **Client verification gaps.** Not checked in M6: Firefox and Safari, the Reconnect button after a server restart, and a non-host pressing Play again.
 13. **Client connection.** There is no automatic reconnect loop. A lost connection shows a banner with a Reconnect button.
-14. **Renderer.** The client uses three.js `WebGLRenderer`. Moving to `WebGPURenderer` with WebGL 2 fallback is open.
-15. **Comment check coverage.** The no-comments check scans `.ts`, `.tsx`, `.js` and `.mjs`. It does not scan `.css` or `.html`.
+14. **Renderer.** Decided in M7: WebGPU only, no fallback. The client uses three.js `WebGPURenderer` with its own adapter and device, rejects any backend other than WebGPU after init, and shows an error screen when WebGPU is not available or the device is lost (`game-ui.md`, MVP client items 1 and 12).
+15. **Comment check coverage.** The no-comments check scans `.ts`, `.tsx`, `.js` and `.mjs`. TSL shader code is TypeScript and is scanned. There is no WGSL string in the code. String contents are never scanned. `.css` and `.html` are still not scanned.
 16. **Host handover and player-triggered return.** `returnToLobby` is host only. Allowing any player is open together with item 4.
