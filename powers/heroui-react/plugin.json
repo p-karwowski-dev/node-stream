@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "heroui-react",
+  "version": "1.0.0",
+  "description": "On-demand HeroUI v3 MCP server for component docs, source, styles, and theme variables.",
+  "author": {
+    "name": "pk"
+  },
+  "keywords": ["heroui", "heroui v3", "@heroui/react", "heroui component", "heroui theme"],
+  "license": "MIT"
+}

@@ -1,4 +1,4 @@
-import type { Scene, Vector3, WebGPURenderer } from "three/webgpu";
+import type { Scene, WebGPURenderer } from "three/webgpu";
 import type { LinkSnapshot, PlanetId, PlanetSnapshot, PlayerId } from "@node-stream/shared";
 import { displayMatchTime } from "../state/index.js";
 import { createLinkLines } from "./linkLines.js";
@@ -12,7 +12,7 @@ export interface SceneWorld {
   readonly planets: PlanetInstances;
   shipCapacity(): number;
   draw(frame: SceneFrame): void;
-  hideOccludedLabels(cameraPosition: Vector3): void;
+  setLabelsVisible(visible: boolean): void;
   dispose(): void;
 }
 const bytesPerShipRecord = 16;
@@ -24,11 +24,11 @@ export function createSceneWorld(
 ): SceneWorld {
   const { match, myId } = frame;
   const planets = createPlanetInstances(match, myId, frame.selectedSourceId);
-  const labels = createPlanetLabels(match.planets, planets.radius);
+  const labels = createPlanetLabels(match.planets, planets.radius, match.config.planetPointsMax, frame.selectedSourceId);
   const links = createLinkLines();
   const ships = createShipPoints(match, myId, renderer, Math.floor(maxStorageBufferBindingSize / bytesPerShipRecord));
   links.update(match, myId);
-  scene.add(planets.mesh, labels.group, links.lines, ships.object);
+  scene.add(planets.mesh, labels.object, links.lines, ships.object);
   let shownPlanets: readonly PlanetSnapshot[] = match.planets;
   let shownLinks: readonly LinkSnapshot[] = match.links;
   let shownSelection: PlanetId | null = frame.selectedSourceId;
@@ -37,12 +37,12 @@ export function createSceneWorld(
     worldKey: match.worldKey,
     planets,
     shipCapacity: () => ships.capacity(),
-    hideOccludedLabels: (cameraPosition) => labels.hideOccluded(cameraPosition),
+    setLabelsVisible: (visible) => labels.setVisible(visible),
     draw: (current) => {
       const view = current.match;
       if (view.planets !== shownPlanets || current.selectedSourceId !== shownSelection) {
         planets.update(view.planets, current.selectedSourceId);
-        labels.update(view.planets);
+        labels.update(view.planets, current.selectedSourceId);
         shownPlanets = view.planets;
         shownSelection = current.selectedSourceId;
       }
@@ -53,7 +53,7 @@ export function createSceneWorld(
       ships.update(view, shownPlayer, displayMatchTime(view, current.now));
     },
     dispose: () => {
-      scene.remove(planets.mesh, labels.group, links.lines, ships.object);
+      scene.remove(planets.mesh, labels.object, links.lines, ships.object);
       labels.dispose();
       planets.dispose();
       links.dispose();

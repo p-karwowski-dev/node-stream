@@ -11,7 +11,7 @@ export interface PlanetInstances {
   dispose(): void;
 }
 const planetRadiusRatio = 0.1;
-const selectedScale = 1.6;
+export const selectedPlanetScale = 1.6;
 const sphereWidthSegments = 16;
 const sphereHeightSegments = 12;
 export function createPlanetInstances(match: MatchView, myId: PlayerId, selectedSourceId: PlanetId | null): PlanetInstances {
@@ -27,7 +27,7 @@ export function createPlanetInstances(match: MatchView, myId: PlayerId, selected
   let shownSelection: PlanetId | null = null;
   const writeInstance = (index: number, planet: PlanetSnapshot, selected: boolean) => {
     placement.position.set(planet.position.x, planet.position.y, planet.position.z);
-    placement.scale.setScalar(selected ? selectedScale : 1);
+    placement.scale.setScalar(selected ? selectedPlanetScale : 1);
     placement.updateMatrix();
     mesh.setMatrixAt(index, placement.matrix);
     mesh.setColorAt(index, colour.set(relationColours[planetRelation(planet.ownerId, myId)]));
