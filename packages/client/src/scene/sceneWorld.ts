@@ -1,4 +1,4 @@
-import type { Scene, WebGPURenderer } from "three/webgpu";
+import type { Scene, Vector3, WebGPURenderer } from "three/webgpu";
 import type { LinkSnapshot, PlanetId, PlanetSnapshot, PlayerId } from "@node-stream/shared";
 import { displayMatchTime } from "../state/index.js";
 import { createLinkLines } from "./linkLines.js";
@@ -12,6 +12,7 @@ export interface SceneWorld {
   readonly planets: PlanetInstances;
   shipCapacity(): number;
   draw(frame: SceneFrame): void;
+  hideOccludedLabels(cameraPosition: Vector3): void;
   dispose(): void;
 }
 const bytesPerShipRecord = 16;
@@ -36,6 +37,7 @@ export function createSceneWorld(
     worldKey: match.worldKey,
     planets,
     shipCapacity: () => ships.capacity(),
+    hideOccludedLabels: (cameraPosition) => labels.hideOccluded(cameraPosition),
     draw: (current) => {
       const view = current.match;
       if (view.planets !== shownPlanets || current.selectedSourceId !== shownSelection) {

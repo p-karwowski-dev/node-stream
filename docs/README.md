@@ -89,7 +89,7 @@ Scenario files in `setups/`:
 | -------------------------------- | ------- |
 | `performance-default-map.json`   | 19 AI players, seed 1, `dominationPercent` 100, `startCountdownSeconds` 1, `matchDurationSeconds` 90, `planetDistribution` 10,10,10 (step 4 of Measure performance). |
 | `performance-8000-planets.json`  | 19 AI players, seed 1, `dominationPercent` 100, `startCountdownSeconds` 1, `matchDurationSeconds` 150, `planetDistribution` 20,20,20 (8,000 planets). |
-| `fast-small-map.json`            | 4 AI players, seed 1, `planetDistribution` 5,5,5, `gameSpeed` 10 (a 300 s match lasts at most about 30 s of real time). |
+| `fast-small-map.json`            | 4 AI players, seed 1, `planetDistribution` 5,5,5 (125 planets), `gameSpeed` 1. |
 
 A broken file stops the server at startup with one line per problem:
 
@@ -113,7 +113,7 @@ The server reads the setup file (see Game setup file) and opens the lobby on `ws
 The lobby starts with the AI players and the config from the setup file. The seed comes from `config.seed` in the setup, or is random. It is printed on the console and sent as `config.seed` in every `lobbyState`. The host can change it, and any other parameter, with `setConfig`. Console output:
 
 ```
-lobby open on ws://127.0.0.1:8080, seed 1, setup /path/to/node-stream/setups/fast-small-map.json, 4 AI players, game speed 10
+lobby open on ws://127.0.0.1:8080, seed 1, setup /path/to/node-stream/setups/fast-small-map.json, 4 AI players, game speed 1
 match started: 5 players, 125 planets, seed 1
 match ended at tick 823: domination, winner player 1; command log: 902 commands
 lobby reopened

@@ -7,10 +7,11 @@ export interface PlanetPickerOptions {
   readonly camera: Camera;
   readonly planets: () => PlanetInstances | undefined;
   readonly onPick: (planetId: PlanetId) => void;
+  readonly onPickNothing: () => void;
 }
 const clickTolerancePixels = 5;
 export function attachPlanetPicker(options: PlanetPickerOptions): () => void {
-  const { element, camera, planets, onPick } = options;
+  const { element, camera, planets, onPick, onPickNothing } = options;
   const raycaster = new Raycaster();
   const pointer = new Vector2();
   let downX = 0;
@@ -34,6 +35,8 @@ export function attachPlanetPicker(options: PlanetPickerOptions): () => void {
     const planetId = hit?.instanceId === undefined ? undefined : instances.planetIdAt(hit.instanceId);
     if (planetId !== undefined) {
       onPick(planetId);
+    } else {
+      onPickNothing();
     }
   };
   element.addEventListener("pointerdown", onPointerDown);

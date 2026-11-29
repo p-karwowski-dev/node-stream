@@ -23,7 +23,11 @@ function applyTickMessage(state: ClientState, message: TickMessage, receivedAt: 
     sentCommandIds = remaining;
   }
   const source = state.selectedSourceId === null ? undefined : findPlanet(outcome.match, state.selectedSourceId);
-  const selectedSourceId = source?.ownerId === myId ? state.selectedSourceId : null;
+  const keptSourceId = source?.ownerId === myId ? state.selectedSourceId : null;
+  const justClaimed = !state.match.hasClaimed && outcome.match.hasClaimed;
+  const selectedSourceId = justClaimed
+    ? (outcome.match.planets.find((planet) => planet.ownerId === myId)?.id ?? keptSourceId)
+    : keptSourceId;
   const next: ClientState = { ...state, match: outcome.match, sentCommandIds, selectedSourceId };
   return ownRejections.reduce((current, event) => withNotice(current, rejectionText(event.reason)), next);
 }

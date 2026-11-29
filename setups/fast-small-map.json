@@ -2,10 +2,8 @@
   "server": {
     "port": 8080
   },
-  "gameSpeed": 10,
-  "players": [
-    { "kind": "ai", "strategy": "weakestInRange", "count": 4 }
-  ],
+  "gameSpeed": 1,
+  "players": [{ "kind": "ai", "strategy": "weakestInRange", "count": 4 }],
   "config": {
     "planetDistribution": [5, 5, 5],
     "seed": 1

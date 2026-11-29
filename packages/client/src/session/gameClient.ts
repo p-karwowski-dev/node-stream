@@ -112,6 +112,7 @@ export function createGameClient(options: GameClientOptions): GameClient {
           return;
         case "createLink":
           sendCommand({ type: "createLink", from: choice.from, to: choice.to });
+          setSource(null);
           return;
         case "selectSource":
           setSource(choice.planetId);

@@ -3,7 +3,7 @@ import type { WebGPURenderer } from "three/webgpu";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
 import type { PlanetId } from "@node-stream/shared";
-import { fitCameraToPlanets } from "./cameraFit.js";
+import { fitCameraToPlanets, limitZoomOutToWholeMap } from "./cameraFit.js";
 import type { FrameMeasurement, GpuPassKind } from "../metrics/index.js";
 import { createGpuTimer } from "./gpuTimer.js";
 import { attachPlanetPicker } from "./planetPicker.js";
@@ -14,6 +14,7 @@ export interface SpaceSceneOptions {
   readonly renderer: WebGPURenderer;
   readonly container: HTMLElement;
   readonly onPlanetClick: (planetId: PlanetId) => void;
+  readonly onEmptyClick: () => void;
   readonly readFrame: () => SceneFrame | null;
   readonly measurement: FrameMeasurement;
   readonly timestampQuery: boolean;
@@ -23,17 +24,20 @@ export interface SpaceScene {
   dispose(): void;
 }
 const fieldOfViewDegrees = 50;
+const zoomSpeed = 2;
 const timedPassKinds: readonly GpuPassKind[] = ["render", "compute"];
 export function createSpaceScene(options: SpaceSceneOptions): SpaceScene {
-  const { renderer, container, onPlanetClick, readFrame, measurement, timestampQuery, maxStorageBufferBindingSize } = options;
+  const { renderer, container, onPlanetClick, onEmptyClick, readFrame, measurement, timestampQuery, maxStorageBufferBindingSize } = options;
   const labelRenderer = new CSS2DRenderer();
   labelRenderer.domElement.className = "label-layer";
   container.append(renderer.domElement, labelRenderer.domElement);
   const scene = new Scene();
   const camera = new PerspectiveCamera(fieldOfViewDegrees, 1);
   const controls = new OrbitControls(camera, renderer.domElement);
+  controls.zoomSpeed = zoomSpeed;
   const gpuTimer = createGpuTimer(renderer, timestampQuery, timedPassKinds);
   let world: SceneWorld | undefined;
+  let mapRadius: number | undefined;
   let wasMeasuring = false;
   let labelsShown = true;
   const showLabels = (visible: boolean) => {
@@ -49,6 +53,9 @@ export function createSpaceScene(options: SpaceSceneOptions): SpaceScene {
     labelRenderer.setSize(width, height);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    if (mapRadius !== undefined) {
+      limitZoomOutToWholeMap(camera, controls, mapRadius);
+    }
   };
   resize();
   const resizeObserver = new ResizeObserver(resize);
@@ -58,6 +65,7 @@ export function createSpaceScene(options: SpaceSceneOptions): SpaceScene {
     camera,
     planets: () => world?.planets,
     onPick: onPlanetClick,
+    onPickNothing: onEmptyClick,
   });
   void renderer.setAnimationLoop(() => {
     const frame = readFrame();
@@ -75,13 +83,14 @@ export function createSpaceScene(options: SpaceSceneOptions): SpaceScene {
     if (world?.worldKey !== frame.match.worldKey) {
       world?.dispose();
       world = createSceneWorld(scene, frame, renderer, maxStorageBufferBindingSize);
-      fitCameraToPlanets(camera, controls, frame.match.planets);
+      mapRadius = fitCameraToPlanets(camera, controls, frame.match.planets);
     }
     world.draw(frame);
     controls.update();
     renderer.render(scene, camera);
     showLabels(measurement.areLabelsVisible());
     if (labelsShown) {
+      world.hideOccludedLabels(camera.position);
       labelRenderer.render(scene, camera);
     }
     if (measuring) {

@@ -27,6 +27,7 @@ export function SpaceView({ client, store, gpu, measurement }: SpaceViewProps) {
       renderer: gpu.renderer,
       container,
       onPlanetClick: client.choosePlanet,
+      onEmptyClick: client.clearSource,
       readFrame,
       measurement,
       timestampQuery: gpu.adapter.timestampQuery,
