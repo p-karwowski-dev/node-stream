@@ -5,7 +5,6 @@ import { currentScreen } from "../state/index.js";
 import type { ClientState, ClientStore } from "../state/index.js";
 import { ConnectionBanner } from "./ConnectionBanner.js";
 import { EndScreen } from "./EndScreen.js";
-import { GpuStatusLine } from "./GpuStatusLine.js";
 import { JoinScreen } from "./JoinScreen.js";
 import { LobbyScreen } from "./lobby/LobbyScreen.js";
 import { MatchScreen } from "./match/MatchScreen.js";
@@ -54,7 +53,6 @@ export function App({ client, store, gpu, measurement }: AppProps) {
       <MessageStack notices={state.notices} onDismiss={client.dismissNotice} />
       {state.connection === "closed" ? <ConnectionBanner client={client} /> : null}
       <ScreenContent client={client} store={store} gpu={gpu} measurement={measurement} state={state} />
-      <GpuStatusLine adapter={gpu.adapter} />
       {overlayVisible ? <MeasurementOverlay measurement={measurement} adapter={gpu.adapter} /> : null}
     </div>
   );

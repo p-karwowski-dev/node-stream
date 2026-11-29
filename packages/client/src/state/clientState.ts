@@ -11,6 +11,7 @@ import type {
   PlayerSnapshot,
   ShipInFlightSnapshot,
 } from "@node-stream/shared";
+import type { PlanetStatusWindow } from "./planetStatus.js";
 export type ConnectionStatus = "connecting" | "open" | "closed";
 export interface Identity {
   readonly playerId: PlayerId;
@@ -39,6 +40,8 @@ export interface MatchView {
   readonly hasClaimed: boolean;
   readonly result: MatchEndedEvent | null;
   readonly worldKey: number;
+  readonly statusWindow: PlanetStatusWindow;
+  readonly ownershipVersion: number;
 }
 export interface ClientState {
   readonly connection: ConnectionStatus;

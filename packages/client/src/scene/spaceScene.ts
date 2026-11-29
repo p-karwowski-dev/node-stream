@@ -6,6 +6,7 @@ import { fitCameraToPlanets, limitZoomOutToWholeMap } from "./cameraFit.js";
 import type { FrameMeasurement, GpuPassKind } from "../metrics/index.js";
 import { createGpuTimer } from "./gpuTimer.js";
 import { attachPlanetPicker } from "./planetPicker.js";
+import { removableLinks } from "./removableLinks.js";
 import type { SceneFrame } from "./sceneFrame.js";
 import { createSceneWorld } from "./sceneWorld.js";
 import type { SceneWorld } from "./sceneWorld.js";
@@ -13,6 +14,7 @@ export interface SpaceSceneOptions {
   readonly renderer: WebGPURenderer;
   readonly container: HTMLElement;
   readonly onPlanetClick: (planetId: PlanetId) => void;
+  readonly onLinkClick: (from: PlanetId, to: PlanetId) => void;
   readonly onEmptyClick: () => void;
   readonly readFrame: () => SceneFrame | null;
   readonly measurement: FrameMeasurement;
@@ -26,7 +28,17 @@ const fieldOfViewDegrees = 50;
 const zoomSpeed = 2;
 const timedPassKinds: readonly GpuPassKind[] = ["render", "compute"];
 export function createSpaceScene(options: SpaceSceneOptions): SpaceScene {
-  const { renderer, container, onPlanetClick, onEmptyClick, readFrame, measurement, timestampQuery, maxStorageBufferBindingSize } = options;
+  const {
+    renderer,
+    container,
+    onPlanetClick,
+    onLinkClick,
+    onEmptyClick,
+    readFrame,
+    measurement,
+    timestampQuery,
+    maxStorageBufferBindingSize,
+  } = options;
   container.append(renderer.domElement);
   const scene = new Scene();
   const camera = new PerspectiveCamera(fieldOfViewDegrees, 1);
@@ -53,7 +65,9 @@ export function createSpaceScene(options: SpaceSceneOptions): SpaceScene {
     element: renderer.domElement,
     camera,
     planets: () => world?.planets,
+    removableLinks: () => removableLinks(readFrame()),
     onPick: onPlanetClick,
+    onPickLink: onLinkClick,
     onPickNothing: onEmptyClick,
   });
   void renderer.setAnimationLoop(() => {

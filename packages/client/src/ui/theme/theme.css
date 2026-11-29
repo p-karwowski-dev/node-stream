@@ -58,6 +58,18 @@ body {
   .planet-row-selected {
     --planet-row-strength: 70%;
   }
+  .planet-status-legend {
+    border-block: 1px solid var(--glass-border);
+  }
+  .planet-status-dot-attacked {
+    background: var(--status-attacked);
+  }
+  .planet-status-dot-growing {
+    background: var(--status-growing);
+  }
+  .planet-status-dot-other {
+    background: var(--status-other);
+  }
   .countdown-backdrop {
     background: var(--backdrop);
     backdrop-filter: blur(8px);

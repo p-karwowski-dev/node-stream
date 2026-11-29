@@ -1,4 +1,5 @@
 import type { GpuAdapterDescription, Measurement } from "../../metrics/index.js";
+import { GpuStatusLine } from "../GpuStatusLine.js";
 import { useMeasurementState } from "../useMeasurementState.js";
 import { ClientMetricsTable } from "./ClientMetricsTable.js";
 import { MeasurementControls } from "./MeasurementControls.js";
@@ -12,6 +13,7 @@ export function MeasurementOverlay({ measurement, adapter }: MeasurementOverlayP
   return (
     <section className="measurement-overlay" aria-label="Measurements">
       <h2>Measurements</h2>
+      <GpuStatusLine adapter={adapter} />
       <ClientMetricsTable sample={state.client} timestampQuery={adapter.timestampQuery} />
       <ServerMetricsTable stats={state.server} />
       <MeasurementControls

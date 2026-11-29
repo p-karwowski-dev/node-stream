@@ -1,6 +1,6 @@
 import { PointsNodeMaterial, Sprite } from "three/webgpu";
-import type { Color, WebGPURenderer } from "three/webgpu";
-import { Fn, clamp, float, instanceIndex, instancedArray, mix, select, uniform, vec4 } from "three/tsl";
+import type { Color, Node, WebGPURenderer } from "three/webgpu";
+import { Fn, clamp, float, instanceIndex, instancedArray, mix, select, shapeCircle, uniform, vec4 } from "three/tsl";
 import type { Vector3 } from "@node-stream/shared";
 export interface ShipBuffers {
   readonly object: Sprite;
@@ -12,6 +12,7 @@ export interface ShipBuffers {
   dispose(): void;
 }
 const shipSizeRatio = 0.1;
+const shipShapeAlphaThreshold = 0.5;
 const floatsPerRecord = 4;
 function createStorage(capacity: number) {
   return {
@@ -27,7 +28,11 @@ function floatsOf(node: ShipStorage["starts"]): Float32Array {
 }
 export function createShipBuffers(initialCapacity: number, minPlanetDistance: number): ShipBuffers {
   const matchTime = uniform(0);
-  const material = new PointsNodeMaterial({ size: minPlanetDistance * shipSizeRatio, sizeAttenuation: true });
+  const material = new PointsNodeMaterial({
+    size: minPlanetDistance * shipSizeRatio,
+    sizeAttenuation: true,
+    alphaTest: shipShapeAlphaThreshold,
+  });
   const sprite = new Sprite(material);
   sprite.frustumCulled = false;
   sprite.count = 0;
@@ -43,7 +48,7 @@ export function createShipBuffers(initialCapacity: number, minPlanetDistance: nu
     })().compute(capacity);
   const bindMaterial = (current: ShipStorage) => {
     material.positionNode = current.positions.toAttribute().xyz;
-    material.colorNode = current.colours.toAttribute();
+    material.colorNode = vec4(current.colours.toAttribute().rgb, shapeCircle() as Node<"float">);
     material.needsUpdate = true;
   };
   let compute = buildCompute(storage);

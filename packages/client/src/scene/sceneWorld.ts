@@ -31,6 +31,7 @@ export function createSceneWorld(
   scene.add(planets.mesh, labels.object, links.lines, ships.object);
   let shownPlanets: readonly PlanetSnapshot[] = match.planets;
   let shownLinks: readonly LinkSnapshot[] = match.links;
+  let shownOwnershipVersion = match.ownershipVersion;
   let shownSelection: PlanetId | null = frame.selectedSourceId;
   const shownPlayer: PlayerId = myId;
   return {
@@ -46,9 +47,10 @@ export function createSceneWorld(
         shownPlanets = view.planets;
         shownSelection = current.selectedSourceId;
       }
-      if (view.links !== shownLinks) {
+      if (view.links !== shownLinks || view.ownershipVersion !== shownOwnershipVersion) {
         links.update(view, shownPlayer);
         shownLinks = view.links;
+        shownOwnershipVersion = view.ownershipVersion;
       }
       ships.update(view, shownPlayer, displayMatchTime(view, current.now));
     },

@@ -7,6 +7,7 @@ import type {
   SnapshotMessage,
 } from "@node-stream/shared";
 import type { MatchView } from "./clientState.js";
+import { emptyStatusWindow } from "./planetStatus.js";
 const millisecondsPerSecond = 1000;
 export function indexPlanets(planets: readonly PlanetSnapshot[]): ReadonlyMap<PlanetId, number> {
   return new Map(planets.map((planet, index) => [planet.id, index]));
@@ -39,6 +40,8 @@ export function fromMatchStarted(
     hasClaimed: hasPlayerClaimed(message.players, message.planets, myId),
     result: null,
     worldKey,
+    statusWindow: emptyStatusWindow(),
+    ownershipVersion: 0,
   };
 }
 export function fromSnapshot(message: SnapshotMessage, receivedAt: number, myId: PlayerId, worldKey: number): MatchView {
@@ -56,5 +59,7 @@ export function fromSnapshot(message: SnapshotMessage, receivedAt: number, myId:
     hasClaimed: hasPlayerClaimed(message.players, message.planets, myId),
     result: message.result,
     worldKey,
+    statusWindow: emptyStatusWindow(),
+    ownershipVersion: 0,
   };
 }
