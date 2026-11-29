@@ -1,0 +1,66 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+:root {
+  --status-attacked: var(--colour-enemy);
+  --status-growing: var(--colour-own);
+  --status-other: var(--white);
+  --space-deep: #05080f;
+  --space-glow-near: #16264d;
+  --space-glow-far: #1a1238;
+  --glass-border: color-mix(in srgb, var(--white) 15%, transparent);
+}
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+body {
+  overflow: hidden;
+  min-width: 1024px;
+}
+@layer components {
+  .space-backdrop {
+    background:
+      radial-gradient(900px 600px at 60% 40%, var(--space-glow-near) 0%, transparent 70%),
+      radial-gradient(600px 400px at 20% 80%, var(--space-glow-far) 0%, transparent 70%),
+      var(--space-deep);
+  }
+  .glass-panel {
+    border: 1px solid var(--glass-border);
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--white) 5%, transparent);
+    backdrop-filter: blur(12px);
+  }
+  .message-card {
+    border: 1px solid var(--glass-border);
+    background: color-mix(in srgb, var(--black) 40%, transparent);
+    backdrop-filter: blur(12px);
+  }
+  .planet-row {
+    --planet-row-tint: var(--status-other);
+    --planet-row-strength: 40%;
+    background: linear-gradient(
+      to left,
+      color-mix(in srgb, var(--planet-row-tint) var(--planet-row-strength), transparent) 0%,
+      transparent 60%
+    );
+  }
+  .planet-row-attacked {
+    --planet-row-tint: var(--status-attacked);
+  }
+  .planet-row-growing {
+    --planet-row-tint: var(--status-growing);
+  }
+  .planet-row-other {
+    --planet-row-tint: var(--status-other);
+  }
+  .planet-row-selected {
+    --planet-row-strength: 70%;
+  }
+  .countdown-backdrop {
+    background: var(--backdrop);
+    backdrop-filter: blur(8px);
+    pointer-events: none;
+  }
+}

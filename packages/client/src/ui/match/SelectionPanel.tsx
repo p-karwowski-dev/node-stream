@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { PlanetId, PlayerId } from "@node-stream/shared";
 import type { GameClient } from "../../session/index.js";
-import { findPlanet, outgoingLinks, planetName, planetsInRange } from "../../state/index.js";
+import { claimHintText, findPlanet, outgoingLinks, planetName, planetsInRange } from "../../state/index.js";
 import type { MatchView } from "../../state/index.js";
 export interface SelectionPanelProps {
   readonly client: GameClient;
@@ -9,7 +9,6 @@ export interface SelectionPanelProps {
   readonly myId: PlayerId;
   readonly selectedSourceId: PlanetId | null;
 }
-const claimHintText = "Click a rogue planet to claim it";
 const sourceHintText = "Pick one of your planets as the link source";
 function SourceDetails({ client, match, sourceId }: { client: GameClient; match: MatchView; sourceId: PlanetId }) {
   const { planets, links } = match;

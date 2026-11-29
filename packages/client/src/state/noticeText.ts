@@ -1,4 +1,5 @@
 import type { CommandRejectionReason, MatchEndedEvent, PlayerSnapshot } from "@node-stream/shared";
+export const claimHintText = "Click a rogue planet to claim it";
 const rejectionTexts: Readonly<Record<CommandRejectionReason, string>> = {
   planetTaken: "That planet is already taken",
   alreadyClaimed: "You have already claimed a starting planet",

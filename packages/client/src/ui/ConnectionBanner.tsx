@@ -1,14 +1,18 @@
+import { Alert, Button } from "@heroui/react";
 import type { GameClient } from "../session/index.js";
 export interface ConnectionBannerProps {
   readonly client: GameClient;
 }
 export function ConnectionBanner({ client }: ConnectionBannerProps) {
   return (
-    <div className="banner">
-      <span>Disconnected from the server</span>
-      <button type="button" onClick={() => client.connect()}>
+    <Alert status="danger" className="rounded-none">
+      <Alert.Indicator />
+      <Alert.Content>
+        <Alert.Title>Disconnected from the server</Alert.Title>
+      </Alert.Content>
+      <Button variant="danger" size="sm" onPress={() => client.connect()}>
         Reconnect
-      </button>
-    </div>
+      </Button>
+    </Alert>
   );
 }

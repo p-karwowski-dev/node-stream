@@ -49,7 +49,7 @@ export interface ClientState {
   readonly match: MatchView | null;
   readonly selectedSourceId: PlanetId | null;
   readonly sentCommandIds: ReadonlySet<CommandId>;
-  readonly notice: Notice | null;
+  readonly notices: readonly Notice[];
   readonly nextNoticeId: number;
   readonly nextWorldKey: number;
 }
@@ -64,7 +64,7 @@ export function initialClientState(hasStoredToken: boolean): ClientState {
     match: null,
     selectedSourceId: null,
     sentCommandIds: new Set(),
-    notice: null,
+    notices: [],
     nextNoticeId: 1,
     nextWorldKey: 1,
   };
@@ -79,5 +79,13 @@ export function currentScreen(state: ClientState): Screen {
   return state.lobby === null ? "connecting" : "lobby";
 }
 export function withNotice(state: ClientState, text: string): ClientState {
-  return { ...state, notice: { id: state.nextNoticeId, text }, nextNoticeId: state.nextNoticeId + 1 };
+  return {
+    ...state,
+    notices: [...state.notices, { id: state.nextNoticeId, text }],
+    nextNoticeId: state.nextNoticeId + 1,
+  };
+}
+export function withoutNotice(state: ClientState, id: number): ClientState {
+  const notices = state.notices.filter((notice) => notice.id !== id);
+  return notices.length === state.notices.length ? state : { ...state, notices };
 }

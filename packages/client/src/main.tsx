@@ -19,12 +19,15 @@ import { createGpuRenderer } from "./scene/index.js";
 import { createGameClient } from "./session/index.js";
 import { createClientStore, initialClientState } from "./state/index.js";
 import { App } from "./ui/App.js";
+import { applyPaletteVariables } from "./ui/theme/applyPaletteVariables.js";
 import { WebGpuErrorScreen } from "./ui/WebGpuErrorScreen.js";
+import "./ui/theme/theme.css";
 import "./ui/layout.css";
 const rootElement = document.getElementById("root");
 if (rootElement === null) {
   throw new Error("The page has no #root element");
 }
+applyPaletteVariables(document.documentElement);
 const root = createRoot(rootElement);
 const deviceLostTitle = "The WebGPU device was lost";
 const measurementWindowMs = 1000;

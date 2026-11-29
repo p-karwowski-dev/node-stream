@@ -16,5 +16,15 @@ export function CountdownOverlay({ match }: CountdownOverlayProps) {
     return () => window.clearInterval(timer);
   }, [counting]);
   const remaining = countdownRemainingSeconds(match, now);
-  return remaining === null ? null : <div className="countdown">Starting in {remaining}</div>;
+  if (remaining === null) {
+    return null;
+  }
+  return (
+    <div className="countdown-backdrop fixed inset-0 z-30 grid place-items-center">
+      <div className="text-center">
+        <div className="text-sm uppercase tracking-[0.3em] text-muted">Match starts in</div>
+        <div className="text-9xl font-black tabular-nums text-accent">{remaining}</div>
+      </div>
+    </div>
+  );
 }

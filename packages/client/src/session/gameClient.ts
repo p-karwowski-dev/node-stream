@@ -9,7 +9,7 @@ import type {
 } from "@node-stream/shared";
 import { createCommandIdSource, createGameConnection } from "../protocol/index.js";
 import type { GameConnection } from "../protocol/index.js";
-import { applyServerMessage, choosePlanet, withNotice } from "../state/index.js";
+import { applyServerMessage, choosePlanet, withNotice, withoutNotice } from "../state/index.js";
 import type { ClientState, ClientStore } from "../state/index.js";
 import type { TokenStore } from "./tokenStore.js";
 export interface GameClientOptions {
@@ -32,6 +32,7 @@ export interface GameClient {
   removeLink(from: PlanetId, to: PlanetId): void;
   clearSource(): void;
   showNotice(text: string): void;
+  dismissNotice(id: number): void;
 }
 const defaultAiStrategy = "weakestInRange";
 const disconnectedText = "Disconnected from the server";
@@ -129,5 +130,6 @@ export function createGameClient(options: GameClientOptions): GameClient {
     removeLink: (from, to) => sendCommand({ type: "removeLink", from, to }),
     clearSource: () => setSource(null),
     showNotice: (text) => store.update((state) => withNotice(state, text)),
+    dismissNotice: (id) => store.update((state) => withoutNotice(state, id)),
   };
 }

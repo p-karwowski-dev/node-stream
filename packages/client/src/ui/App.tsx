@@ -9,8 +9,8 @@ import { GpuStatusLine } from "./GpuStatusLine.js";
 import { JoinScreen } from "./JoinScreen.js";
 import { LobbyScreen } from "./lobby/LobbyScreen.js";
 import { MatchScreen } from "./match/MatchScreen.js";
-import { MessageBar } from "./MessageBar.js";
 import { MeasurementOverlay } from "./metrics/MeasurementOverlay.js";
+import { MessageStack } from "./shared/MessageStack.js";
 import { useClientState } from "./useClientState.js";
 import { useMeasurementState } from "./useMeasurementState.js";
 export interface AppProps {
@@ -50,8 +50,8 @@ export function App({ client, store, gpu, measurement }: AppProps) {
   const state = useClientState(store);
   const overlayVisible = useMeasurementState(measurement.store, (current) => current.visible);
   return (
-    <div className="app">
-      <MessageBar notice={state.notice} />
+    <div className="app space-backdrop">
+      <MessageStack notices={state.notices} onDismiss={client.dismissNotice} />
       {state.connection === "closed" ? <ConnectionBanner client={client} /> : null}
       <ScreenContent client={client} store={store} gpu={gpu} measurement={measurement} state={state} />
       <GpuStatusLine adapter={gpu.adapter} />

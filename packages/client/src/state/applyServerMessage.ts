@@ -3,7 +3,7 @@ import { applyTick } from "./applyTickEvents.js";
 import { fromMatchStarted, fromSnapshot } from "./buildMatchView.js";
 import { withNotice } from "./clientState.js";
 import type { ClientState } from "./clientState.js";
-import { rejectionText } from "./noticeText.js";
+import { claimHintText, rejectionText } from "./noticeText.js";
 import { findPlanet } from "./planetFacts.js";
 function errorText(message: ErrorMessage): string {
   const details = message.configErrors.map((error) => `${error.parameter}: ${error.message}`);
@@ -49,15 +49,12 @@ export function applyServerMessage(state: ClientState, message: ServerMessage, r
       if (state.identity === null) {
         return state;
       }
-      return {
-        ...state,
-        match:
-          message.type === "matchStarted"
-            ? fromMatchStarted(message, receivedAt, state.identity.playerId, state.nextWorldKey)
-            : fromSnapshot(message, receivedAt, state.identity.playerId, state.nextWorldKey),
-        nextWorldKey: state.nextWorldKey + 1,
-        selectedSourceId: null,
-      };
+      const match =
+        message.type === "matchStarted"
+          ? fromMatchStarted(message, receivedAt, state.identity.playerId, state.nextWorldKey)
+          : fromSnapshot(message, receivedAt, state.identity.playerId, state.nextWorldKey);
+      const next: ClientState = { ...state, match, nextWorldKey: state.nextWorldKey + 1, selectedSourceId: null };
+      return match.hasClaimed ? next : withNotice(next, claimHintText);
     }
     case "tick":
       return applyTickMessage(state, message, receivedAt);
