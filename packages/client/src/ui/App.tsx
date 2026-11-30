@@ -5,7 +5,7 @@ import { currentScreen } from "../state/index.js";
 import type { ClientState, ClientStore } from "../state/index.js";
 import { ConnectionBanner } from "./ConnectionBanner.js";
 import { EndScreen } from "./EndScreen.js";
-import { JoinScreen } from "./JoinScreen.js";
+import { JoinScreen } from "./join/JoinScreen.js";
 import { LobbyScreen } from "./lobby/LobbyScreen.js";
 import { MatchScreen } from "./match/MatchScreen.js";
 import { MeasurementOverlay } from "./metrics/MeasurementOverlay.js";
@@ -24,10 +24,16 @@ function ScreenContent({ client, store, gpu, measurement, state }: AppProps & { 
     case "connecting":
       return <p className="status">Connecting...</p>;
     case "join":
-      return <JoinScreen client={client} canJoin={state.connection === "open"} />;
+      return <JoinScreen client={client} canJoin={state.connection === "open"} joinError={state.joinError} />;
     case "lobby":
       return identity !== null && lobby !== null ? (
-        <LobbyScreen client={client} identity={identity} lobby={lobby} configErrors={state.configErrors} />
+        <LobbyScreen
+          client={client}
+          identity={identity}
+          lobby={lobby}
+          configErrors={state.configErrors}
+          connection={state.connection}
+        />
       ) : null;
     case "match":
       return identity !== null && match !== null ? (

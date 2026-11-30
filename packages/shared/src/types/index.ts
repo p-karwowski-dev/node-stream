@@ -1,6 +1,7 @@
 export * from "./ids.js";
 export * from "./vector.js";
 export * from "./config.js";
+export * from "./configDefaults.js";
 export * from "./commands.js";
 export * from "./events.js";
 export * from "./players.js";

@@ -1,10 +1,11 @@
-import type { CommandId, ErrorMessage, ServerMessage, TickMessage } from "@node-stream/shared";
+import type { CommandId, ErrorCode, ErrorMessage, ServerMessage, TickMessage } from "@node-stream/shared";
 import { applyTick } from "./applyTickEvents.js";
 import { fromMatchStarted, fromSnapshot } from "./buildMatchView.js";
 import { withNotice } from "./clientState.js";
 import type { ClientState } from "./clientState.js";
 import { claimHintText, rejectionText } from "./noticeText.js";
 import { findPlanet } from "./planetFacts.js";
+const joinErrorCodes: ReadonlySet<ErrorCode> = new Set<ErrorCode>(["lobbyFull", "wrongPhase"]);
 function errorText(message: ErrorMessage): string {
   const details = message.configErrors.map((error) => `${error.parameter}: ${error.message}`);
   return [message.message, ...details].join("; ");
@@ -34,7 +35,7 @@ function applyTickMessage(state: ClientState, message: TickMessage, receivedAt: 
 export function applyServerMessage(state: ClientState, message: ServerMessage, receivedAt: number): ClientState {
   switch (message.type) {
     case "joined":
-      return { ...state, identity: { playerId: message.playerId, isHost: message.isHost } };
+      return { ...state, identity: { playerId: message.playerId, isHost: message.isHost }, joinError: null };
     case "lobbyState":
       return {
         ...state,
@@ -61,6 +62,9 @@ export function applyServerMessage(state: ClientState, message: ServerMessage, r
     case "serverStats":
       return state;
     case "error":
+      if (state.identity === null && joinErrorCodes.has(message.code)) {
+        return { ...state, joinError: message.message };
+      }
       return withNotice({ ...state, configErrors: message.configErrors }, errorText(message));
   }
 }

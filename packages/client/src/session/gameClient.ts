@@ -23,7 +23,8 @@ export interface GameClient {
   connect(): void;
   join(name: string): void;
   setConfig(changes: ConfigChanges): void;
-  addAi(): void;
+  clearConfigErrors(): void;
+  addAi(strategy: string): void;
   removeAi(playerId: PlayerId): void;
   startMatch(): void;
   returnToLobby(): void;
@@ -34,7 +35,6 @@ export interface GameClient {
   showNotice(text: string): void;
   dismissNotice(id: number): void;
 }
-const defaultAiStrategy = "weakestInRange";
 const disconnectedText = "Disconnected from the server";
 type WithoutCommandId<Each> = Each extends Command ? Omit<Each, "commandId"> : never;
 type CommandWithoutId = WithoutCommandId<Command>;
@@ -95,9 +95,14 @@ export function createGameClient(options: GameClientOptions): GameClient {
       connection?.close();
       open();
     },
-    join: (name) => send({ type: "join", name }),
+    join: (name) => {
+      store.update((state) => (state.joinError === null ? state : { ...state, joinError: null }));
+      send({ type: "join", name });
+    },
     setConfig: (changes) => send({ type: "setConfig", changes }),
-    addAi: () => send({ type: "addAi", strategy: defaultAiStrategy }),
+    clearConfigErrors: () =>
+      store.update((state) => (state.configErrors.length === 0 ? state : { ...state, configErrors: [] })),
+    addAi: (strategy) => send({ type: "addAi", strategy }),
     removeAi: (playerId) => send({ type: "removeAi", playerId }),
     startMatch: () => send({ type: "startMatch" }),
     returnToLobby: () => send({ type: "returnToLobby" }),

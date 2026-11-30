@@ -3,14 +3,6 @@
   flex-direction: column;
   height: 100%;
 }
-.lobby {
-  display: flex;
-  align-items: flex-start;
-  overflow: auto;
-}
-.config .error {
-  color: #dd3333;
-}
 .match {
   flex: 1;
   position: relative;

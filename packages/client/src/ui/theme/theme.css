@@ -70,6 +70,26 @@ body {
   .planet-status-dot-other {
     background: var(--status-other);
   }
+  .player-row + .player-row,
+  .config-group + .config-group {
+    border-top: 1px solid var(--glass-border);
+  }
+  .free-seats {
+    border-top: 1px dashed var(--glass-border);
+  }
+  .estimate-card {
+    border: 1px solid var(--glass-border);
+    background: color-mix(in srgb, var(--white) 4%, transparent);
+  }
+  .readonly-note {
+    background: color-mix(in srgb, var(--warning) 15%, transparent);
+    color: var(--warning);
+  }
+  .lobby-footer {
+    border-top: 1px solid var(--glass-border);
+    background: color-mix(in srgb, var(--black) 40%, transparent);
+    backdrop-filter: blur(12px);
+  }
   .countdown-backdrop {
     background: var(--backdrop);
     backdrop-filter: blur(8px);

@@ -47,6 +47,7 @@ export interface ClientState {
   readonly connection: ConnectionStatus;
   readonly hasStoredToken: boolean;
   readonly identity: Identity | null;
+  readonly joinError: string | null;
   readonly lobby: LobbyView | null;
   readonly configErrors: readonly ConfigError[];
   readonly match: MatchView | null;
@@ -62,6 +63,7 @@ export function initialClientState(hasStoredToken: boolean): ClientState {
     connection: "connecting",
     hasStoredToken,
     identity: null,
+    joinError: null,
     lobby: null,
     configErrors: [],
     match: null,
