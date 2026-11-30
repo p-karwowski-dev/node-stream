@@ -6,6 +6,7 @@ const viewDirection = new Vector3(0, 0.6, 1).normalize();
 const distanceRatio = 2.2;
 const farRatio = 10;
 const nearRatio = 0.01;
+const minimumDistanceRatio = 0.02;
 const minimumRadius = 1;
 const wholeMapMargin = 1.1;
 const radiansPerDegree = Math.PI / 180;
@@ -21,7 +22,7 @@ export function fitCameraToPlanets(
   camera.position.copy(sphere.center).addScaledVector(viewDirection, radius * distanceRatio);
   camera.near = radius * nearRatio;
   controls.target.copy(sphere.center);
-  controls.minDistance = radius * distanceRatio;
+  controls.minDistance = radius * minimumDistanceRatio;
   limitZoomOutToWholeMap(camera, controls, radius);
   return radius;
 }
