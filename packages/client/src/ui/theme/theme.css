@@ -70,12 +70,45 @@ body {
   .planet-status-dot-other {
     background: var(--status-other);
   }
-  .player-row + .player-row,
   .config-group + .config-group {
     border-top: 1px solid var(--glass-border);
   }
-  .free-seats {
-    border-top: 1px dashed var(--glass-border);
+  .lobby-top-bar {
+    border-bottom: 1px solid var(--glass-border);
+    background: color-mix(in srgb, var(--black) 30%, transparent);
+  }
+  .lobby-stars {
+    background-image:
+      radial-gradient(1px 1px at 12% 18%, var(--white) 50%, transparent 51%),
+      radial-gradient(1px 1px at 28% 72%, var(--white) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 44% 34%, var(--white) 50%, transparent 51%),
+      radial-gradient(1px 1px at 63% 83%, var(--white) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 78% 22%, var(--white) 50%, transparent 51%),
+      radial-gradient(1px 1px at 91% 57%, var(--white) 50%, transparent 51%),
+      radial-gradient(1px 1px at 6% 90%, var(--white) 50%, transparent 51%);
+  }
+  .player-card {
+    width: 11rem;
+    height: 12rem;
+    border: 1px solid var(--glass-border);
+    background: color-mix(in srgb, var(--white) 6%, transparent);
+    backdrop-filter: blur(12px);
+  }
+  .player-card-score {
+    color: var(--warning);
+  }
+  .add-player-card {
+    border-style: dashed;
+    background: transparent;
+  }
+  .lobby-pill {
+    border: 1px solid var(--glass-border);
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--surface) 70%, transparent);
+    backdrop-filter: blur(12px);
+  }
+  .config-panel-footer {
+    border-top: 1px solid var(--glass-border);
   }
   .estimate-card {
     border: 1px solid var(--glass-border);
@@ -84,11 +117,6 @@ body {
   .readonly-note {
     background: color-mix(in srgb, var(--warning) 15%, transparent);
     color: var(--warning);
-  }
-  .lobby-footer {
-    border-top: 1px solid var(--glass-border);
-    background: color-mix(in srgb, var(--black) 40%, transparent);
-    backdrop-filter: blur(12px);
   }
   .countdown-backdrop {
     background: var(--backdrop);

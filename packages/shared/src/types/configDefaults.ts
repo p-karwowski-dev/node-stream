@@ -1,7 +1,7 @@
 import type { MatchConfig } from "./config.js";
 export const defaultMatchConfigValues: Readonly<Omit<MatchConfig, "seed">> = {
   maxPlayers: 20,
-  matchDurationSeconds: 300,
+  matchDurationSeconds: 180,
   startCountdownSeconds: 5,
   dominationPercent: 30,
   planetDistribution: [10, 10, 10],

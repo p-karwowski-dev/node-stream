@@ -40,7 +40,9 @@ export const configFields: readonly ConfigFieldSpec[] = [
   { parameter: "reinforcementPerShip", group: "production", label: "Reinforcement per ship", unit: "points" },
   { parameter: "capturePoints", group: "production", label: "Capture points", unit: "points" },
 ];
-export const seedFieldGroup: ConfigGroupId = "match";
+export const seedFieldGroup: ConfigGroupId = "map";
+export const optionGroupIds: readonly ConfigGroupId[] = ["match", "ships", "production"];
+export const mapGroupIds: readonly ConfigGroupId[] = ["map"];
 export const distributionFieldGroup: ConfigGroupId = "map";
 const specialFieldLabels: Readonly<Partial<Record<MatchConfigParameter, string>>> = {
   seed: "Seed",

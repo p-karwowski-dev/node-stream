@@ -1,0 +1,67 @@
+import { CrownDiamond, Person, Xmark } from "@gravity-ui/icons";
+import { Avatar, Button, Card, Chip, Separator } from "@heroui/react";
+import type { LobbyPlayer } from "@node-stream/shared";
+export interface PlayerCardProps {
+  readonly player: LobbyPlayer;
+  readonly isMe: boolean;
+  readonly isHostPlayer: boolean;
+  readonly canRemove: boolean;
+  readonly onRemove: (player: LobbyPlayer) => void;
+}
+const placeholderScore = 0;
+export function PlayerCard({ player, isMe, isHostPlayer, canRemove, onRemove }: PlayerCardProps) {
+  const isHuman = player.kind === "human";
+  return (
+    <Card className="player-card" data-player-id={player.id}>
+      <Card.Content className="relative flex flex-col items-center gap-2">
+        {isHuman ? (
+          <span
+            className={`absolute left-1 top-1 size-2 rounded-full ${player.connected ? "bg-success" : "bg-muted"}`}
+            title={player.connected ? "Connected" : "Disconnected"}
+          />
+        ) : null}
+        {canRemove ? (
+          <Button
+            isIconOnly
+            className="absolute right-0 top-0"
+            variant="danger-soft"
+            size="sm"
+            aria-label={`Remove ${player.name}`}
+            onPress={() => onRemove(player)}
+          >
+            <Xmark />
+          </Button>
+        ) : null}
+        <Avatar size="lg">
+          <Avatar.Fallback>
+            <Person />
+          </Avatar.Fallback>
+        </Avatar>
+        <span className="max-w-full truncate font-medium">{player.name}</span>
+        <span className="flex min-h-5 flex-wrap items-center justify-center gap-1">
+          {isMe ? <span className="text-xs text-muted">(you)</span> : null}
+          {isHostPlayer ? (
+            <Chip size="sm" color="warning">
+              Host
+            </Chip>
+          ) : null}
+          {player.strategy === null ? null : (
+            <Chip size="sm" variant="tertiary">
+              {player.strategy}
+            </Chip>
+          )}
+          {isHuman && !player.connected ? (
+            <Chip size="sm" variant="soft">
+              Disconnected
+            </Chip>
+          ) : null}
+        </span>
+        <Separator className="w-full" />
+        <span className="player-card-score flex items-center gap-2 tabular-nums">
+          <CrownDiamond />
+          {placeholderScore}
+        </span>
+      </Card.Content>
+    </Card>
+  );
+}
