@@ -67,6 +67,13 @@ The lobby and match screens were re-laid out to follow `assets/mock Orbital Conq
 Deviations from the mock, kept on purpose:
 1. A `Person` icon replaces avatars, which do not exist yet.
 2. `CrownDiamond` replaces the trophy icon, because the icon library has no trophy. Scores show a fixed 0.
-3. The volume icon is not built and the settings icon is removed. A `Signal` icon shows the connection state.
+3. The volume icon at the top right is a decorative inline SVG of four ascending bars with no behaviour, and the settings icon is removed. The connection state shows as a dot and text under the wordmark.
 4. The match timer shows the remaining match time.
 5. The Match Complete view is out of scope.
+## Mock look pass
+The lobby styling was brought closer to the mock without behaviour changes. The look is described in `game-ui.md` (Lobby section, items 3, 4, 5 and 12). Settled decisions:
+1. The header has no background band. The wordmark is uppercase and italic with wide letter spacing.
+2. The bottom pill is 90% wide with dividers, a vertical glass gradient and a large, less rounded blue Start Match button.
+3. The Players, Duration and AI strategy dropdowns are transparent, with glass popover lists. HeroUI Select needed only class names on `Select`, `Select.Trigger` and `Select.Popover` and CSS in `theme.css` that sets the Select theme variables (`--select-trigger-bg*`, `--field-border*`) and overrides the popover background. No HeroUI component was replaced.
+4. Player cards are portrait glass cards. The Add Player card uses the same glass style with a large plus icon.
+5. The card grid sits low in the free area, close above the bottom pill, and scrolls when many cards wrap.

@@ -13,7 +13,7 @@ export function PlayerCard({ player, isMe, isHostPlayer, canRemove, onRemove }: 
   const isHuman = player.kind === "human";
   return (
     <Card className="player-card" data-player-id={player.id}>
-      <Card.Content className="relative flex flex-col items-center gap-2">
+      <Card.Content className="relative flex flex-col items-center justify-center gap-1.5">
         {isHuman ? (
           <span
             className={`absolute left-1 top-1 size-2 rounded-full ${player.connected ? "bg-success" : "bg-muted"}`}
@@ -32,12 +32,12 @@ export function PlayerCard({ player, isMe, isHostPlayer, canRemove, onRemove }: 
             <Xmark />
           </Button>
         ) : null}
-        <Avatar size="lg">
+        <Avatar className="player-avatar size-[4.5rem]">
           <Avatar.Fallback>
-            <Person />
+            <Person className="size-9" />
           </Avatar.Fallback>
         </Avatar>
-        <span className="max-w-full truncate font-medium">{player.name}</span>
+        <span className="max-w-full truncate text-lg font-semibold">{player.name}</span>
         <span className="flex min-h-5 flex-wrap items-center justify-center gap-1">
           {isMe ? <span className="text-xs text-muted">(you)</span> : null}
           {isHostPlayer ? (
@@ -56,7 +56,7 @@ export function PlayerCard({ player, isMe, isHostPlayer, canRemove, onRemove }: 
             </Chip>
           ) : null}
         </span>
-        <Separator className="w-full" />
+        <Separator className="player-card-divider" />
         <span className="player-card-score flex items-center gap-2 tabular-nums">
           <CrownDiamond />
           {placeholderScore}

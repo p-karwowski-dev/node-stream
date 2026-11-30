@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Clock, Persons, Play } from "@gravity-ui/icons";
+import { Clock, Globe, Persons, PlayFill, Sliders } from "@gravity-ui/icons";
 import { Button, ListBox, Select } from "@heroui/react";
 import type { Key } from "@heroui/react";
 import type { ConfigError } from "@node-stream/shared";
@@ -45,6 +45,7 @@ function startBlockedReason(isDirty: boolean, hasErrors: boolean): string | null
 }
 interface ChoiceSelectProps {
   readonly label: string;
+  readonly triggerText: string;
   readonly icon: ReactNode;
   readonly choices: readonly Choice[];
   readonly value: number | undefined;
@@ -52,17 +53,16 @@ interface ChoiceSelectProps {
   readonly isDisabled: boolean;
   readonly onChange: (value: number) => void;
 }
-function ChoiceSelect({ label, icon, choices, value, disabledKeys, isDisabled, onChange }: ChoiceSelectProps) {
+function ChoiceSelect({ label, triggerText, icon, choices, value, disabledKeys, isDisabled, onChange }: ChoiceSelectProps) {
   const change = (key: Key | Key[] | null) => {
     if (typeof key === "string") {
       onChange(Number(key));
     }
   };
   return (
-    <div className="flex items-center gap-2">
-      {icon}
+    <div className="lobby-bar-section">
       <Select
-        className="w-36"
+        className="lobby-select"
         variant="secondary"
         aria-label={label}
         value={value === undefined ? null : String(value)}
@@ -70,11 +70,12 @@ function ChoiceSelect({ label, icon, choices, value, disabledKeys, isDisabled, o
         isDisabled={isDisabled}
         disabledKeys={disabledKeys}
       >
-        <Select.Trigger>
-          <Select.Value />
-          <Select.Indicator />
+        <Select.Trigger className="lobby-select-trigger">
+          {icon}
+          <Select.Value>{triggerText}</Select.Value>
+          <Select.Indicator className="size-3" />
         </Select.Trigger>
-        <Select.Popover placement="top">
+        <Select.Popover className="lobby-select-popover" placement="top">
           <ListBox>
             {choices.map((choice) => (
               <ListBox.Item key={choice.id} id={choice.id} textValue={choice.label}>
@@ -101,46 +102,66 @@ export function LobbyBar({ client, lobby, controls, serverErrors, isHost, onOpen
     controls.setNumber(field, value);
     client.setConfig({ [field]: value });
   };
+  const durationChoice = durationChoices(duration).find((choice) => choice.id === String(duration));
   return (
-    <div className="flex items-center justify-center gap-4 px-8 pb-6 pt-2">
-      <div className="lobby-pill flex items-center gap-4 px-6 py-3">
-        <Button variant="ghost" onPress={() => onOpenPanel("options")}>
-          Game Options
-        </Button>
-        <Button variant="ghost" onPress={() => onOpenPanel("map")}>
-          Map
-        </Button>
-        <ChoiceSelect
-          label="Players"
-          icon={<Persons />}
-          choices={playerChoices}
-          value={maxPlayers}
-          disabledKeys={lockedPlayerCounts}
-          isDisabled={!isHost}
-          onChange={changeField("maxPlayers")}
-        />
-        <ChoiceSelect
-          label="Duration"
-          icon={<Clock />}
-          choices={durationChoices(duration)}
-          value={duration}
-          isDisabled={!isHost}
-          onChange={changeField("matchDurationSeconds")}
-        />
+    <div className="flex justify-center pb-6 pt-2">
+      <div className="lobby-pill flex h-[4.5rem] w-[90%] items-center p-2">
+        <div className="flex h-full min-w-0 flex-1 items-center">
+          <div className="lobby-bar-section">
+            <Button className="lobby-bar-action" variant="ghost" onPress={() => onOpenPanel("options")}>
+              <Sliders />
+              Game Options
+            </Button>
+          </div>
+          <span className="lobby-bar-divider" aria-hidden="true" />
+          <div className="lobby-bar-section">
+            <Button className="lobby-bar-action" variant="ghost" onPress={() => onOpenPanel("map")}>
+              <Globe />
+              Map
+            </Button>
+          </div>
+          <span className="lobby-bar-divider" aria-hidden="true" />
+          <ChoiceSelect
+            label="Players"
+            triggerText={`Players: ${maxPlayers ?? "-"}`}
+            icon={<Persons />}
+            choices={playerChoices}
+            value={maxPlayers}
+            disabledKeys={lockedPlayerCounts}
+            isDisabled={!isHost}
+            onChange={changeField("maxPlayers")}
+          />
+          <span className="lobby-bar-divider" aria-hidden="true" />
+          <ChoiceSelect
+            label="Duration"
+            triggerText={`Duration: ${durationChoice?.label ?? "-"}`}
+            icon={<Clock />}
+            choices={durationChoices(duration)}
+            value={duration}
+            isDisabled={!isHost}
+            onChange={changeField("matchDurationSeconds")}
+          />
+        </div>
         {isHost ? (
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 pl-2">
             {reason === null ? null : (
-              <span className="text-sm text-muted" role="alert">
+              <span className="max-w-44 text-xs leading-tight text-muted" role="alert">
                 {reason}
               </span>
             )}
-            <Button variant="primary" size="lg" isDisabled={reason !== null} onPress={() => client.startMatch()}>
-              <Play />
+            <Button
+              className="start-match-button"
+              variant="primary"
+              size="lg"
+              isDisabled={reason !== null}
+              onPress={() => client.startMatch()}
+            >
+              <PlayFill />
               Start Match
             </Button>
           </div>
         ) : (
-          <span className="text-sm text-muted">{waitingText}</span>
+          <span className="pl-2 pr-4 text-sm text-muted">{waitingText}</span>
         )}
       </div>
     </div>

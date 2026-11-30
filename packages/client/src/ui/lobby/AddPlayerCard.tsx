@@ -18,30 +18,30 @@ export function AddPlayerCard({ players, isHost, onAdd }: AddPlayerCardProps) {
   };
   if (!isHost) {
     return (
-      <Card className="player-card add-player-card">
+      <Card className="player-card">
         <Card.Content className="flex flex-col items-center justify-center gap-2 text-muted">Open slot</Card.Content>
       </Card>
     );
   }
   return (
-    <Card className="player-card add-player-card">
+    <Card className="player-card">
       <Card.Content className="flex flex-col items-center justify-center gap-3">
-        <Button variant="ghost" onPress={() => onAdd(strategy)}>
-          <Plus />
+        <Button className="add-player-button" variant="ghost" onPress={() => onAdd(strategy)}>
+          <Plus className="add-player-plus size-10" />
           Add Player
         </Button>
         <Select
-          className="w-full"
+          className="lobby-select w-full"
           variant="secondary"
           aria-label="AI strategy"
           value={strategy}
           onChange={changeStrategy}
         >
-          <Select.Trigger>
+          <Select.Trigger className="lobby-select-trigger">
             <Select.Value />
-            <Select.Indicator />
+            <Select.Indicator className="size-3" />
           </Select.Trigger>
-          <Select.Popover placement="top">
+          <Select.Popover className="lobby-select-popover" placement="top">
             <ListBox>
               {lobbyStrategyOptions(players).map((option) => (
                 <ListBox.Item key={option} id={option} textValue={option}>
