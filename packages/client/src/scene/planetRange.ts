@@ -7,8 +7,8 @@ export interface PlanetRange {
   show(centre: Vector3 | null): void;
   dispose(): void;
 }
-const fillOpacity = 0.08;
-const outlineOpacity = 0.55;
+const fillOpacity = 0.012;
+const outlineOpacity = 0.2;
 const outlineWidthPixels = 1.5;
 const sphereWidthSegments = 96;
 const sphereHeightSegments = 48;

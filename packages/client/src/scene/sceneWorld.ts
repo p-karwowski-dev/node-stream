@@ -34,7 +34,12 @@ export function createSceneWorld(
   const halos = createPlanetHalos(match.planets, planets.radius, myId);
   const labels = createPlanetLabels(match.planets, planets.radius, match.config.planetPointsMax);
   const range = createPlanetRange(match.config.maxHopDistance);
-  range.show(ownSelectedPlanet(match, myId, frame.selectedSourceId)?.position ?? null);
+  const showRange = (view: MatchView, player: PlayerId, selectedSourceId: PlanetId | null) => {
+    const centre = ownSelectedPlanet(view, player, selectedSourceId)?.position ?? null;
+    range.show(centre);
+    halos.highlightInRange(centre, match.config.maxHopDistance);
+  };
+  showRange(match, myId, frame.selectedSourceId);
   const links = createLinkLines();
   const ships = createShipPoints(match, myId, renderer, Math.floor(maxStorageBufferBindingSize / bytesPerShipRecord));
   links.update(match, myId);
@@ -61,7 +66,7 @@ export function createSceneWorld(
         halos.update(view.planets, shownPlayer);
       }
       if (ownershipChanged || current.selectedSourceId !== shownSelection) {
-        range.show(ownSelectedPlanet(view, shownPlayer, current.selectedSourceId)?.position ?? null);
+        showRange(view, shownPlayer, current.selectedSourceId);
         shownSelection = current.selectedSourceId;
       }
       if (view.links !== shownLinks || ownershipChanged) {
