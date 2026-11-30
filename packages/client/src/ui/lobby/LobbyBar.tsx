@@ -105,7 +105,7 @@ export function LobbyBar({ client, lobby, controls, serverErrors, isHost, onOpen
   const durationChoice = durationChoices(duration).find((choice) => choice.id === String(duration));
   return (
     <div className="flex justify-center pb-6 pt-2">
-      <div className="lobby-pill flex h-[4.5rem] w-[90%] items-center p-2">
+      <div className="lobby-pill flex h-12 w-[90%] items-center px-2 py-0">
         <div className="flex h-full min-w-0 flex-1 items-center">
           <div className="lobby-bar-section">
             <Button className="lobby-bar-action" variant="ghost" onPress={() => onOpenPanel("options")}>
