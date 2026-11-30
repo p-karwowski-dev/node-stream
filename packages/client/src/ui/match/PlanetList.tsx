@@ -4,7 +4,6 @@ import type { PlanetId, PlanetSnapshot, PlayerId } from "@node-stream/shared";
 import type { GameClient } from "../../session/index.js";
 import { planetStatuses } from "../../state/index.js";
 import type { MatchView, PlanetStatus } from "../../state/index.js";
-import { GlassPanel } from "../shared/GlassPanel.js";
 import { PlanetListEntry } from "./PlanetListEntry.js";
 
 export interface PlanetListProps {
@@ -36,22 +35,18 @@ export function PlanetList({ client, match, myId, selectedSourceId }: PlanetList
     [ownPlanets, statuses],
   );
   return (
-    <GlassPanel className="absolute inset-y-4 left-4 z-10 flex w-64 flex-col">
-      <div className="flex items-center justify-between px-4 py-3">
-        <span className="flex items-center gap-2 text-sm font-semibold">
-          <span className="planet-list-live-dot size-2 rounded-full" />
-          Your Planets
-        </span>
-        <span className="text-sm tabular-nums text-muted">{ownPlanets.length}</span>
+    <div className="planet-panel absolute inset-y-4 left-4 z-10 flex w-64 flex-col">
+      <div className="planet-panel-header flex items-center gap-2 px-4 py-3">
+        <span className="font-semibold">Your Planets</span>
+        <span className="planet-panel-live-dot size-1.5 rounded-full" />
+        <span className="font-semibold tabular-nums">{ownPlanets.length}</span>
       </div>
       <ScrollShadow className="min-h-0 flex-1 pb-3">
-        {ownPlanets.length === 0 ? <p className="px-4 text-sm text-muted">{emptyListText}</p> : null}
+        {ownPlanets.length === 0 ? <p className="px-4 pt-3 text-sm text-muted">{emptyListText}</p> : null}
         {groups.map((group) => (
           <section key={group.status}>
-            <h3 className={`planet-group-header planet-group-header-${group.status} sticky top-0 z-10 px-4 py-1.5 text-xs font-semibold uppercase tracking-wide`}>
-              {group.title}
-            </h3>
-            <ul className="flex flex-col gap-1 px-2 py-1">
+            <h3 className={`planet-group-title planet-status-${group.status}`}>{group.title}</h3>
+            <ul>
               {group.planets.map((planet: PlanetSnapshot) => (
                 <PlanetListEntry
                   key={planet.id}
@@ -65,6 +60,6 @@ export function PlanetList({ client, match, myId, selectedSourceId }: PlanetList
           </section>
         ))}
       </ScrollShadow>
-    </GlassPanel>
+    </div>
   );
 }

@@ -1,10 +1,13 @@
 import type { Scene, WebGPURenderer } from "three/webgpu";
 import type { LinkSnapshot, PlanetId, PlanetSnapshot, PlayerId } from "@node-stream/shared";
-import { displayMatchTime } from "../state/index.js";
+import { displayMatchTime, findPlanet } from "../state/index.js";
+import type { MatchView } from "../state/index.js";
 import { createLinkLines } from "./linkLines.js";
+import { createPlanetHalos } from "./planetHalos.js";
 import { createPlanetInstances } from "./planetInstances.js";
 import type { PlanetInstances } from "./planetInstances.js";
 import { createPlanetLabels } from "./planetLabels.js";
+import { createPlanetRange } from "./planetRange.js";
 import type { SceneFrame } from "./sceneFrame.js";
 import { createShipPoints } from "./shipPoints.js";
 export interface SceneWorld {
@@ -16,6 +19,10 @@ export interface SceneWorld {
   dispose(): void;
 }
 const bytesPerShipRecord = 16;
+function ownSelectedPlanet(match: MatchView, myId: PlayerId, selectedSourceId: PlanetId | null): PlanetSnapshot | null {
+  const planet = selectedSourceId === null ? undefined : findPlanet(match, selectedSourceId);
+  return planet?.ownerId === myId ? planet : null;
+}
 export function createSceneWorld(
   scene: Scene,
   frame: SceneFrame,
@@ -23,12 +30,15 @@ export function createSceneWorld(
   maxStorageBufferBindingSize: number,
 ): SceneWorld {
   const { match, myId } = frame;
-  const planets = createPlanetInstances(match, myId, frame.selectedSourceId);
-  const labels = createPlanetLabels(match.planets, planets.radius, match.config.planetPointsMax, frame.selectedSourceId);
+  const planets = createPlanetInstances(match, myId);
+  const halos = createPlanetHalos(match.planets, planets.radius, myId);
+  const labels = createPlanetLabels(match.planets, planets.radius, match.config.planetPointsMax);
+  const range = createPlanetRange(match.config.maxHopDistance);
+  range.show(ownSelectedPlanet(match, myId, frame.selectedSourceId)?.position ?? null);
   const links = createLinkLines();
   const ships = createShipPoints(match, myId, renderer, Math.floor(maxStorageBufferBindingSize / bytesPerShipRecord));
   links.update(match, myId);
-  scene.add(planets.mesh, labels.object, links.lines, ships.object);
+  scene.add(planets.mesh, halos.object, labels.object, range.mesh, links.lines, ships.object);
   let shownPlanets: readonly PlanetSnapshot[] = match.planets;
   let shownLinks: readonly LinkSnapshot[] = match.links;
   let shownOwnershipVersion = match.ownershipVersion;
@@ -41,13 +51,20 @@ export function createSceneWorld(
     setLabelsVisible: (visible) => labels.setVisible(visible),
     draw: (current) => {
       const view = current.match;
-      if (view.planets !== shownPlanets || current.selectedSourceId !== shownSelection) {
-        planets.update(view.planets, current.selectedSourceId);
-        labels.update(view.planets, current.selectedSourceId);
+      if (view.planets !== shownPlanets) {
+        planets.update(view.planets);
+        labels.update(view.planets);
         shownPlanets = view.planets;
+      }
+      const ownershipChanged = view.ownershipVersion !== shownOwnershipVersion;
+      if (ownershipChanged) {
+        halos.update(view.planets, shownPlayer);
+      }
+      if (ownershipChanged || current.selectedSourceId !== shownSelection) {
+        range.show(ownSelectedPlanet(view, shownPlayer, current.selectedSourceId)?.position ?? null);
         shownSelection = current.selectedSourceId;
       }
-      if (view.links !== shownLinks || view.ownershipVersion !== shownOwnershipVersion) {
+      if (view.links !== shownLinks || ownershipChanged) {
         links.update(view, shownPlayer);
         shownLinks = view.links;
         shownOwnershipVersion = view.ownershipVersion;
@@ -55,8 +72,10 @@ export function createSceneWorld(
       ships.update(view, shownPlayer, displayMatchTime(view, current.now));
     },
     dispose: () => {
-      scene.remove(planets.mesh, labels.object, links.lines, ships.object);
+      scene.remove(planets.mesh, halos.object, labels.object, range.mesh, links.lines, ships.object);
+      halos.dispose();
       labels.dispose();
+      range.dispose();
       planets.dispose();
       links.dispose();
       ships.dispose();

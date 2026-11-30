@@ -1,11 +1,10 @@
 import { Sprite, SpriteNodeMaterial } from "three/webgpu";
 import { Fn, cameraPosition, cameraWorldMatrix, float, floor, fract, instancedArray, mod, pow, select, texture, uv, vec2, vec4 } from "three/tsl";
-import type { PlanetId, PlanetSnapshot } from "@node-stream/shared";
+import type { PlanetSnapshot } from "@node-stream/shared";
 import { createDigitAtlas, digitAtlasCellAspect, digitAtlasDigitCount } from "./digitAtlas.js";
-import { selectedPlanetScale } from "./planetInstances.js";
 export interface PlanetLabels {
   readonly object: Sprite;
-  update(planets: readonly PlanetSnapshot[], selectedSourceId: PlanetId | null): void;
+  update(planets: readonly PlanetSnapshot[]): void;
   setVisible(visible: boolean): void;
   dispose(): void;
 }
@@ -26,7 +25,6 @@ export function createPlanetLabels(
   planets: readonly PlanetSnapshot[],
   planetRadius: number,
   maxPoints: number,
-  selectedSourceId: PlanetId | null,
 ): PlanetLabels {
   const capacity = Math.max(planets.length, 1);
   const slotCount = digitCountOf(maxPoints);
@@ -44,13 +42,12 @@ export function createPlanetLabels(
   const placement = placements.toAttribute();
   const number = numbers.toAttribute();
   const centre = placement.xyz;
-  const planetScale = placement.w;
   const towardViewer = cameraWorldMatrix.mul(vec4(0, 0, 1, 0)).xyz.normalize();
   const towardCamera = cameraPosition.sub(centre).normalize();
   const viewAlignment = towardCamera.dot(towardViewer).max(minimumViewAlignment);
-  const surfaceOffset = planetScale.mul(planetRadius * surfaceClearanceRatio).div(viewAlignment);
+  const surfaceOffset = float(planetRadius * surfaceClearanceRatio).div(viewAlignment);
   material.positionNode = centre.add(towardCamera.mul(surfaceOffset));
-  material.scaleNode = vec2(textWidth, textHeight).mul(planetScale);
+  material.scaleNode = vec2(textWidth, textHeight);
   material.colorNode = Fn(() => {
     const value = floor(number.x.add(0.5));
     const digits = floor(number.y.add(0.5));
@@ -65,26 +62,22 @@ export function createPlanetLabels(
   sprite.frustumCulled = false;
   sprite.count = planets.length;
   let shownPlanets: readonly (PlanetSnapshot | undefined)[] = [];
-  let shownSelection: PlanetId | null = null;
-  const update = (current: readonly PlanetSnapshot[], selection: PlanetId | null) => {
+  const update = (current: readonly PlanetSnapshot[]) => {
     let changed = false;
     current.forEach((planet, index) => {
-      const selectionChanged = planet.id === selection || planet.id === shownSelection;
-      if (planet !== shownPlanets[index] || (selection !== shownSelection && selectionChanged)) {
-        const scale = planet.id === selection ? selectedPlanetScale : 1;
-        placementFloats.set([planet.position.x, planet.position.y, planet.position.z, scale], index * floatsPerPlacement);
+      if (planet !== shownPlanets[index]) {
+        placementFloats.set([planet.position.x, planet.position.y, planet.position.z, 1], index * floatsPerPlacement);
         numberFloats.set([shownPoints(planet.points), digitCountOf(planet.points)], index * floatsPerNumber);
         changed = true;
       }
     });
     shownPlanets = current;
-    shownSelection = selection;
     if (changed) {
       placements.value.needsUpdate = true;
       numbers.value.needsUpdate = true;
     }
   };
-  update(planets, selectedSourceId);
+  update(planets);
   return {
     object: sprite,
     update,

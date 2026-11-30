@@ -6,15 +6,14 @@ import type { MatchView } from "../state/index.js";
 export interface PlanetInstances {
   readonly mesh: InstancedMesh;
   readonly radius: number;
-  update(planets: readonly PlanetSnapshot[], selectedSourceId: PlanetId | null): void;
+  update(planets: readonly PlanetSnapshot[]): void;
   planetIdAt(instanceId: number): PlanetId | undefined;
   dispose(): void;
 }
 const planetRadiusRatio = 0.1;
-export const selectedPlanetScale = 1.6;
 const sphereWidthSegments = 16;
 const sphereHeightSegments = 12;
-export function createPlanetInstances(match: MatchView, myId: PlayerId, selectedSourceId: PlanetId | null): PlanetInstances {
+export function createPlanetInstances(match: MatchView, myId: PlayerId): PlanetInstances {
   const radius = match.config.minPlanetDistance * planetRadiusRatio;
   const geometry = new SphereGeometry(radius, sphereWidthSegments, sphereHeightSegments);
   const material = new MeshBasicMaterial();
@@ -24,25 +23,21 @@ export function createPlanetInstances(match: MatchView, myId: PlayerId, selected
   const colour = new Color();
   const planetIds = match.planets.map((planet) => planet.id);
   let shownPlanets: readonly (PlanetSnapshot | undefined)[] = [];
-  let shownSelection: PlanetId | null = null;
-  const writeInstance = (index: number, planet: PlanetSnapshot, selected: boolean) => {
+  const writeInstance = (index: number, planet: PlanetSnapshot) => {
     placement.position.set(planet.position.x, planet.position.y, planet.position.z);
-    placement.scale.setScalar(selected ? selectedPlanetScale : 1);
     placement.updateMatrix();
     mesh.setMatrixAt(index, placement.matrix);
     mesh.setColorAt(index, colour.set(relationColours[planetRelation(planet.ownerId, myId)]));
   };
-  const update = (planets: readonly PlanetSnapshot[], selection: PlanetId | null) => {
+  const update = (planets: readonly PlanetSnapshot[]) => {
     let changed = false;
     planets.forEach((planet, index) => {
-      const selectionChanged = planet.id === selection || planet.id === shownSelection;
-      if (planet !== shownPlanets[index] || (selection !== shownSelection && selectionChanged)) {
-        writeInstance(index, planet, planet.id === selection);
+      if (planet !== shownPlanets[index]) {
+        writeInstance(index, planet);
         changed = true;
       }
     });
     shownPlanets = planets;
-    shownSelection = selection;
     if (changed) {
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor !== null) {
@@ -51,7 +46,7 @@ export function createPlanetInstances(match: MatchView, myId: PlayerId, selected
       mesh.computeBoundingSphere();
     }
   };
-  update(match.planets, selectedSourceId);
+  update(match.planets);
   return {
     mesh,
     radius,
