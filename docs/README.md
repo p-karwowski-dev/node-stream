@@ -143,7 +143,7 @@ npm run start-server -- --port 9000
 VITE_SERVER_URL=ws://127.0.0.1:9000 npm run start-client
 ```
 
-Browser requirements: Chrome or Chromium 113 or later with WebGPU enabled. The client runs only on WebGPU and has no WebGL fallback. WebGPU needs a secure context, so open the page on `http://127.0.0.1` or `http://localhost`, not on another host name or IP address over plain HTTP. Without WebGPU the client shows an error screen with the reason and does not connect to the server. The status line at the bottom shows the GPU adapter in use.
+Browser requirements: Chrome or Chromium 113 or later with WebGPU enabled. The client runs only on WebGPU and has no WebGL fallback. WebGPU needs a secure context, so open the page on `http://127.0.0.1` or `http://localhost`, not on another host name or IP address over plain HTTP. Without WebGPU the client shows an error screen with the reason and does not connect to the server. The status line at the top of the F1 measurement overlay shows the GPU adapter in use.
 
 Open `http://127.0.0.1:5173`, enter a name and join. The first player is the host: the lobby already lists the AI players from the setup file. The host can add or remove AI players, edit the parameters and start the match. Reloading the page reconnects to the same player.
 
@@ -171,13 +171,13 @@ F1 shows and hides the measurement overlay with client and server numbers (`game
 
 3. Open `http://127.0.0.1:5173` in Chrome. Optional: enable `chrome://flags/#enable-webgpu-developer-features` for unrounded GPU times, and write down whether it was on.
 4. Join. The lobby already has 19 AI players (1 idle human and 19 AI players, 20 in total) and the config `seed` 1, `dominationPercent` 100, `startCountdownSeconds` 1, `matchDurationSeconds` 90 and `planetDistribution` 10,10,10.
-5. Press F1, then Start. Do not claim a planet.
+5. Press F1, then Start match. Do not claim a planet.
 6. From about 40 s into the match, leave 10 s each with: both switches on, `Planet list` off, `Labels` off, both off. Then turn both switches on again.
 7. On the end screen press `Save run (JSON)`.
-8. Press Play again, set `planetDistribution` 20,20,20 and `matchDurationSeconds` 150, press Apply and Start (the overlay stays open).
+8. Press Play again, set `planetDistribution` 20,20,20 and `matchDurationSeconds` 150, press Apply changes and Start match (the overlay stays open).
 9. From about 60 s into the match, leave 20 s each with: both switches on, `Planet list` off, `Labels` off, both off. Then turn both switches on again.
 10. On the end screen press `Save run (JSON)`.
-11. Record: the status line; whether GPU times show numbers or `not supported`; per switch state on both maps: ships in flight, frames per second, frame ms average and p95, CPU ms average and p95, GPU render and compute ms average and p95; server step ms average, p95 and maximum, budget %, the phase with the largest time, cap hits, kB per second, event-loop utilization and CPU %. Keep both JSON files. Compare with the M6 baseline: 60 frames per second at about 880 ships on the default map; 28 to 35 frames per second at about 14,000 ships on 8,000 planets.
+11. Record: the status line at the top of the overlay; whether GPU times show numbers or `not supported`; per switch state on both maps: ships in flight, frames per second, frame ms average and p95, CPU ms average and p95, GPU render and compute ms average and p95; server step ms average, p95 and maximum, budget %, the phase with the largest time, cap hits, kB per second, event-loop utilization and CPU %. Keep both JSON files. Compare with the M6 baseline: 60 frames per second at about 880 ships on the default map; 28 to 35 frames per second at about 14,000 ships on 8,000 planets.
 
 To run only the large map, start the server with `--setup setups/performance-8000-planets.json` and follow steps 3 to 7.
 

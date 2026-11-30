@@ -1,0 +1,56 @@
+# Lobby redesign: implementation plan and status
+**Status:** Built in commit `45b9b12` (phase 3 of the client UI redesign), on top of the theme and message stack of phase 1 (`85e6e34`). `npm run check` and `npm run build-client` passed on that commit. No browser smoke run is recorded for it.
+**Requirements:** `game-ui.md`, section Lobby. This file records how they are built, what was left out and what is still open.
+## Scope
+The join screen and the lobby are redesigned with the dark HeroUI v3 theme (`game-ui.md`, MVP client item 20). The behaviour stays the MVP lobby behaviour, plus: a separate join screen with inline errors, a full player list with badges, Add AI with a strategy and a count, all parameters in groups with units and defaults, one Apply for all edits, client-side checks, the grid/random distribution toggle, the seed tools, read-only estimates, a Start button that shows why it is disabled, and a read-only view for players who are not the host. The end screen gets the same card and button styling.
+Not built: setup presets, editing `gameSpeed`, kicking or renaming players, chat, passwords, rooms, ready checks, teams and AI difficulty.
+## Layout
+Each file has one responsibility. Logic without React is in `packages/client/src/state`; React components are in `packages/client/src/ui`.
+| Path | Responsibility |
+| --- | --- |
+| `ui/join/JoinScreen.tsx` | Name field, inline join error, server address |
+| `ui/lobby/LobbyScreen.tsx` | Two-column page; owns the draft and sends `setConfig` and `startMatch` |
+| `ui/lobby/LobbyHeader.tsx` | Title, connection state and server address |
+| `ui/lobby/PlayerList.tsx`, `PlayerRow.tsx` | Players panel, badges, free seats, Remove |
+| `ui/lobby/AddAiForm.tsx` | Strategy dropdown, count, Add AI |
+| `ui/lobby/LobbyFooter.tsx` | Apply, error summary, Start and its reason, waiting line |
+| `ui/lobby/configErrorSummary.ts` | One-line text for a list of config errors |
+| `ui/lobby/config/configFields.ts` | Groups, labels and units of the parameters |
+| `ui/lobby/config/useConfigDraft.ts` | Draft state, dropped when the lobby config changes |
+| `ui/lobby/config/ConfigPanel.tsx`, `ConfigGroup.tsx`, `GroupFields.tsx` | Parameters panel, collapsible groups, fields per group |
+| `ui/lobby/config/ConfigField.tsx`, `PlanetDistributionField.tsx`, `SeedField.tsx` | One number field, the grid/random field, the seed field |
+| `ui/lobby/config/ConfigSummary.tsx` | The three estimates |
+| `ui/lobby/config/EditedMarker.tsx`, `RestoreDefaultButton.tsx`, `numberFieldValue.ts` | Small shared parts of the fields |
+| `state/configDraft.ts` | Draft model, changed fields, dirty state, restore default |
+| `state/configChecks.ts` | Client-side checks and the map from errors to fields |
+| `state/matchEstimates.ts` | Requested planets, domination threshold, match length |
+| `state/aiStrategies.ts` | Known AI strategies and the dropdown options |
+| `state/lobbySeats.ts` | Free seats |
+| `packages/shared/src/types/configDefaults.ts` | Parameter defaults, shared by the server and the client |
+## Draft and Apply
+1. The lobby config from the last `lobbyState` is the base. Edits go into a draft that holds only the fields the host touched.
+2. Every render derives the shown values, the client-side errors, the changed fields and the dirty state from the base and the draft.
+3. `Apply changes` sends one `setConfig` with the changed fields only. The server answers with a new `lobbyState`, and a changed config drops the draft. An `invalidConfig` error keeps the draft and shows the server errors on the named fields.
+4. `Reset edits` drops the draft. `Restore default` puts the shared default of one field into the draft.
+5. `Start match` stays disabled while the draft has edits or errors, so the host never starts a match with edits that were not applied.
+## Decisions
+1. AI strategies: the client keeps its own list (only `weakestInRange`) and adds the strategies of AI players already in the lobby, because the protocol has no strategy list.
+2. Defaults: the parameter defaults moved from the server into the `shared` workspace, so the field hints and Restore default use the server's values without a copy in the client. Server behaviour is unchanged.
+3. Join errors: `lobbyFull` and `wrongPhase` that arrive before the player has joined show under the name field and not as a message card, so the player sees each error once.
+4. Stale server errors: after an `invalidConfig`, the errors are cleared as soon as the draft has no edits left, so Start is not blocked by a rejection of an edit that was reverted.
+5. Match length: shown in simulated time, because `lobbyState` does not carry `gameSpeed`.
+## Gaps, not built
+These need a protocol change, which the user prefers not to make:
+1. No list of AI strategies in the protocol. A field such as `strategies` in `lobbyState` would replace the client list.
+2. No `gameSpeed` in `lobbyState`, so the match length estimate cannot show real time.
+3. No "ready" state for AI players, so AI rows show no ready text.
+## Deviations from the lobby mock
+The lobby mock (`docs/mocks/lobby-mock.html`, plain HTML) was a visual reference only and is removed from the repository. It is still in the history at commit `45b9b12`. The build differs from it:
+1. Built with HeroUI v3 components instead of plain HTML controls.
+2. No brand title or logo, no star background, no avatar initials on player rows.
+3. No `Ready` text on AI rows (gap 3).
+4. No spinner on the waiting line for players who are not the host.
+5. `gameSpeed` is not part of the estimates (gap 2).
+## Not verified
+1. No browser smoke run of the join screen, the host and non-host lobby, Add AI, Apply, the server error mapping or Play again is recorded for the phase 3 commit.
+2. No check of the server startup line after the move of the defaults to `shared` is recorded.
