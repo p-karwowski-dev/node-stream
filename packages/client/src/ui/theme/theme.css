@@ -1,11 +1,11 @@
 @import "tailwindcss";
 @import "@heroui/styles";
 :root {
-  --status-attacked: var(--colour-enemy);
-  --status-growing: var(--colour-own);
+  --status-attacked: #ff5d6c;
+  --status-growing: #3ddc84;
   --status-other: #bec8dc;
-  --planet-panel-top: rgb(14 26 58 / 0.78);
-  --planet-panel-bottom: rgb(8 14 34 / 0.72);
+  --planet-panel-top: rgb(18 33 72 / 0.9);
+  --planet-panel-bottom: rgb(10 18 44 / 0.86);
   --planet-panel-border: color-mix(in srgb, var(--white) 12%, transparent);
   --planet-group-title-fill: rgb(12 22 50 / 0.94);
   --space-deep: #05080f;
