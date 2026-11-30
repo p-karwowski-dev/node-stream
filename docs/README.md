@@ -40,7 +40,7 @@ The number of AI players must not exceed `config.maxPlayers`. The host needs a f
 
 ### gameSpeed
 
-At `gameSpeed` N the server runs one tick every `tickLengthMs ÷ N` milliseconds of real time. With the defaults, `gameSpeed` 2 runs a tick every 50 ms and a 300 s match takes 150 s. The simulated time stays `tick × tickLengthMs`, so a match with the same seed, config and AI players gives the same result at every speed (commands from human players land on other ticks when the speed changes). `gameSpeed` is not a game parameter: it is not part of `config`, not shown in the lobby and cannot change during a match. The client receives it in `matchStarted` and `snapshot`. The start countdown (`startCountdownSeconds`) stays in real seconds.
+At `gameSpeed` N the server runs one tick every `tickLengthMs ÷ N` milliseconds of real time. With the defaults, `gameSpeed` 2 runs a tick every 50 ms and a 180 s match takes 90 s. The simulated time stays `tick × tickLengthMs`, so a match with the same seed, config and AI players gives the same result at every speed (commands from human players land on other ticks when the speed changes). `gameSpeed` is not a game parameter: it is not part of `config`, not shown in the lobby and cannot change during a match. The client receives it in `matchStarted` and `snapshot`. The start countdown (`startCountdownSeconds`) stays in real seconds.
 
 The highest useful speed depends on the server step time. The server catches up at most 5 ticks per loop cycle; when it falls further behind, the F1 overlay shows cap hits and the match runs slower than requested. The server budget % in the overlay is the step time divided by the real tick interval `tickLengthMs ÷ gameSpeed`.
 
@@ -59,7 +59,7 @@ The default `gameSetup.json` (4 AI players, every parameter at its default, rand
   ],
   "config": {
     "maxPlayers": 20,
-    "matchDurationSeconds": 300,
+    "matchDurationSeconds": 180,
     "startCountdownSeconds": 5,
     "dominationPercent": 30,
     "planetDistribution": [10, 10, 10],

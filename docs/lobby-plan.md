@@ -54,3 +54,19 @@ The lobby mock (`docs/mocks/lobby-mock.html`, plain HTML) was a visual reference
 ## Not verified
 1. No browser smoke run of the join screen, the host and non-host lobby, Add AI, Apply, the server error mapping or Play again is recorded for the phase 3 commit.
 2. No check of the server startup line after the move of the defaults to `shared` is recorded.
+## Mock alignment re-layout
+The lobby and match screens were re-laid out to follow `assets/mock Orbital Conquest.png`, which `.kiro/steering/code.md` now lists as a visual reference for layout and style only. The layout is described in `game-ui.md` (Lobby section and MVP client items 18, 21 and 23). Settled decisions:
+1. The card grid shows `maxPlayers` cards. The count follows the draft, so an edit of `maxPlayers` changes the grid before Apply.
+2. The Players dropdown disables values below the current player count, following rule 10.2.7 of `game-design.md`.
+3. The Players and Duration dropdowns in the bottom pill send `setConfig` immediately, without the draft and Apply. Duration offers 3, 5 and 10 minutes, with 3 as the default (`matchDurationSeconds` 180).
+4. The estimates are in the Game Options panel and the seed is in the Map panel.
+5. The reason why Start Match is disabled shows as a line in the bottom pill.
+6. The F1 measurement overlay moved below the match timer at the top right.
+7. The selected planet row is shown by a larger gradient that covers more of the row, with no marker or icon.
+8. The planet status window of 5 ticks is fixed and not part of the config.
+Deviations from the mock, kept on purpose:
+1. A `Person` icon replaces avatars, which do not exist yet.
+2. `CrownDiamond` replaces the trophy icon, because the icon library has no trophy. Scores show a fixed 0.
+3. The volume icon is not built and the settings icon is removed. A `Signal` icon shows the connection state.
+4. The match timer shows the remaining match time.
+5. The Match Complete view is out of scope.

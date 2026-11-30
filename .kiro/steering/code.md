@@ -30,7 +30,8 @@ These rules apply to all code in this project.
 
 1. Tests may be skipped while a feature is under development. Do not run or write tests unless the user asks for them.
 
-## Ignored files
+## Visual reference
 
-1. Do not read, open or use `assets/mock Orbital Conquest.png`. Ignore it in all tasks, including reviews and design work.
-2. Do not take requirements, names, numbers or layouts from it.
+1. `assets/mock Orbital Conquest.png` is a visual reference for the layout and style of the lobby and the match screen.
+2. Do not take requirements, names or numbers from it. Functionality comes from the documents.
+3. Its Match Complete view is out of scope.

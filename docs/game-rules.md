@@ -49,7 +49,7 @@ All values can be changed in the config. Defaults are shown.
 | Parameter                             |      Default | Meaning                                                                                                    |
 | ------------------------------------- | -----------: | ---------------------------------------------------------------------------------------------------------- |
 | `maxPlayers`                          |           20 | Maximum number of players in a match.                                                                      |
-| `matchDurationSeconds`                |          300 | Match length.                                                                                              |
+| `matchDurationSeconds`                |          180 | Match length.                                                                                              |
 | `startCountdownSeconds`               |            5 | Wait between the start of the match and tick 1. Players use it to load and look at the map.                |
 | `dominationPercent`                   |           30 | Share of planets that wins the match.                                                                      |
 | `planetDistribution`                  | `[10,10,10]` | Grid: planets per axis `[x,y,z]`. Random: a single integer (planet count). `null` is not accepted.         |
@@ -244,7 +244,7 @@ A player who owns at least the domination threshold wins immediately. The thresh
 
 ### 9.3 Timer
 
-The match ends at the end of the first tick after `matchDurationSeconds` has passed: the first tick `n` with `n × tickLengthMs` > `matchDurationSeconds × 1000`. The player with the most planets wins. With the defaults the last tick is 3001.
+The match ends at the end of the first tick after `matchDurationSeconds` has passed: the first tick `n` with `n × tickLengthMs` > `matchDurationSeconds × 1000`. The player with the most planets wins. With the defaults the last tick is 1801.
 
 ### 9.4 Tie-break
 
