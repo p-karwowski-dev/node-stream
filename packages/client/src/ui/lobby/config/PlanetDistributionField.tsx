@@ -3,12 +3,10 @@ import type { Key } from "@heroui/react";
 import { defaultMatchConfigValues } from "@node-stream/shared";
 import { isPlanetCount } from "../../../state/index.js";
 import type { DistributionDraft, DistributionMode, DraftNumber, GridDraft } from "../../../state/index.js";
-import { EditedMarker } from "./EditedMarker.js";
 import { fromNumberField, toNumberField } from "./numberFieldValue.js";
 import { RestoreDefaultButton } from "./RestoreDefaultButton.js";
 export interface PlanetDistributionFieldProps {
   readonly distribution: DistributionDraft;
-  readonly isDirty: boolean;
   readonly isDefault: boolean;
   readonly error: string | undefined;
   readonly isEditable: boolean;
@@ -56,7 +54,7 @@ function CountInput({ label, value, isInvalid, isEditable, onChange }: CountInpu
   );
 }
 export function PlanetDistributionField(props: PlanetDistributionFieldProps) {
-  const { distribution, isDirty, isDefault, error, isEditable, onChange, onRestore } = props;
+  const { distribution, isDefault, error, isEditable, onChange, onRestore } = props;
   const isInvalid = (value: DraftNumber) => error !== undefined && !isPlanetCount(value);
   const changeMode = (keys: Set<Key>) => {
     const mode = modeFromKeys(keys);
@@ -67,10 +65,7 @@ export function PlanetDistributionField(props: PlanetDistributionFieldProps) {
   return (
     <div className="col-span-3 flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-2 text-sm font-medium">
-        <span className="flex items-baseline gap-2">
-          Planet distribution
-          <EditedMarker isEdited={isDirty} />
-        </span>
+        <span>Planet distribution</span>
         <span className="text-xs font-normal text-muted">default {defaultDistributionText()}</span>
       </div>
       <div className="flex items-end gap-4">

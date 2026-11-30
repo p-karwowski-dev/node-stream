@@ -4,11 +4,10 @@ import type { ConfigGroupSpec } from "./configFields.js";
 export interface ConfigGroupProps {
   readonly group: ConfigGroupSpec;
   readonly parameterCount: number;
-  readonly isDirty: boolean;
   readonly hasErrors: boolean;
   readonly children: ReactNode;
 }
-export function ConfigGroup({ group, parameterCount, isDirty, hasErrors, children }: ConfigGroupProps) {
+export function ConfigGroup({ group, parameterCount, hasErrors, children }: ConfigGroupProps) {
   return (
     <Disclosure id={group.id} className="config-group">
       <Disclosure.Heading>
@@ -16,11 +15,6 @@ export function ConfigGroup({ group, parameterCount, isDirty, hasErrors, childre
           <span className="flex items-center gap-3">
             <span className="font-semibold">{group.title}</span>
             <span className="text-xs text-muted">{parameterCount} parameters</span>
-            {isDirty ? (
-              <Chip size="sm" variant="soft" color="warning">
-                edited
-              </Chip>
-            ) : null}
             {hasErrors ? (
               <Chip size="sm" variant="soft" color="danger">
                 errors

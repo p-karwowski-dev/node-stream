@@ -379,9 +379,6 @@ body {
   .start-match-button svg {
     color: color-mix(in oklab, var(--accent) 55%, var(--white));
   }
-  .config-panel-footer {
-    border-top: 1px solid var(--glass-border);
-  }
   .estimate-card {
     border: 1px solid var(--glass-border);
     background: color-mix(in srgb, var(--white) 4%, transparent);

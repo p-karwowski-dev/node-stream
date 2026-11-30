@@ -37,6 +37,8 @@ export type {
   NumericConfigParameter,
 } from "./configDraft.js";
 export { freeSeatCount } from "./lobbySeats.js";
+export { arrangeSeats } from "./seatLayout.js";
+export type { SeatAssignments } from "./seatLayout.js";
 export {
   estimatedDominationThreshold,
   formatMatchLength,

@@ -1,6 +1,6 @@
 import type { MatchConfigParameter } from "@node-stream/shared";
 import { defaultMatchConfigValues } from "@node-stream/shared";
-import { draftDistribution, draftNumber, isDefaultValue, isFieldDirty } from "../../../state/index.js";
+import { draftDistribution, draftNumber, isDefaultValue } from "../../../state/index.js";
 import { ConfigField } from "./ConfigField.js";
 import { distributionFieldGroup, fieldsInGroup, seedFieldGroup } from "./configFields.js";
 import type { ConfigGroupId } from "./configFields.js";
@@ -20,7 +20,6 @@ export function GroupFields({ group, controls, errorFor, isEditable }: GroupFiel
       {group === distributionFieldGroup ? (
         <PlanetDistributionField
           distribution={draftDistribution(config, draft)}
-          isDirty={isFieldDirty(config, draft, "planetDistribution")}
           isDefault={isDefaultValue(config, draft, "planetDistribution")}
           error={errorFor("planetDistribution")}
           isEditable={isEditable}
@@ -35,7 +34,6 @@ export function GroupFields({ group, controls, errorFor, isEditable }: GroupFiel
           value={draftNumber(config, draft, spec.parameter)}
           defaultValue={defaultMatchConfigValues[spec.parameter]}
           isDefault={isDefaultValue(config, draft, spec.parameter)}
-          isDirty={isFieldDirty(config, draft, spec.parameter)}
           error={errorFor(spec.parameter)}
           isEditable={isEditable}
           onChange={(value) => controls.setNumber(spec.parameter, value)}
@@ -45,7 +43,6 @@ export function GroupFields({ group, controls, errorFor, isEditable }: GroupFiel
       {group === seedFieldGroup ? (
         <SeedField
           value={draftNumber(config, draft, "seed")}
-          isDirty={isFieldDirty(config, draft, "seed")}
           error={errorFor("seed")}
           isEditable={isEditable}
           onChange={(value) => controls.setNumber("seed", value)}

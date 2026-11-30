@@ -1,10 +1,8 @@
 import { Button, Label, NumberField } from "@heroui/react";
 import type { DraftNumber } from "../../../state/index.js";
-import { EditedMarker } from "./EditedMarker.js";
 import { fromNumberField, toNumberField } from "./numberFieldValue.js";
 export interface SeedFieldProps {
   readonly value: DraftNumber;
-  readonly isDirty: boolean;
   readonly error: string | undefined;
   readonly isEditable: boolean;
   readonly onChange: (value: DraftNumber) => void;
@@ -14,7 +12,7 @@ const seedUpperBoundExclusive = 2 ** 31;
 function randomSeed(): number {
   return Math.floor(Math.random() * seedUpperBoundExclusive);
 }
-export function SeedField({ value, isDirty, error, isEditable, onChange }: SeedFieldProps) {
+export function SeedField({ value, error, isEditable, onChange }: SeedFieldProps) {
   const copy = () => {
     if (value !== undefined) {
       void navigator.clipboard.writeText(String(value));
@@ -33,10 +31,7 @@ export function SeedField({ value, isDirty, error, isEditable, onChange }: SeedF
           formatOptions={seedFormat}
         >
           <Label className="flex items-baseline justify-between gap-2">
-            <span className="flex items-baseline gap-2">
-              Seed
-              <EditedMarker isEdited={isDirty} />
-            </span>
+            <span>Seed</span>
             <span className="text-xs text-muted">same seed, same map · default random</span>
           </Label>
           <NumberField.Group>

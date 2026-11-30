@@ -25,7 +25,6 @@ const maximumPlayers = 20;
 const durationSeconds: readonly number[] = [180, 300, 600];
 const waitingText = "Waiting for the host to start the match";
 const fixErrorsText = "Fix the highlighted parameters before starting.";
-const applyEditsText = "Apply or reset your edits before starting.";
 const playerChoices: readonly Choice[] = Array.from({ length: maximumPlayers - minimumPlayers + 1 }, (_, index) => {
   const count = minimumPlayers + index;
   return { id: String(count), label: `${count} players` };
@@ -37,11 +36,8 @@ function durationChoices(current: number | undefined): readonly Choice[] {
   }
   return [...presets, { id: String(current), label: "custom" }];
 }
-function startBlockedReason(isDirty: boolean, hasErrors: boolean): string | null {
-  if (hasErrors) {
-    return fixErrorsText;
-  }
-  return isDirty ? applyEditsText : null;
+function startBlockedReason(hasErrors: boolean): string | null {
+  return hasErrors ? fixErrorsText : null;
 }
 interface ChoiceSelectProps {
   readonly label: string;
@@ -92,14 +88,13 @@ function ChoiceSelect({ label, triggerText, icon, choices, value, disabledKeys, 
 export function LobbyBar({ client, lobby, controls, serverErrors, isHost, onOpenPanel }: LobbyBarProps) {
   const { config, draft } = controls;
   const hasErrors = controls.errors.length > 0 || serverErrors.length > 0;
-  const reason = startBlockedReason(controls.isDirty, hasErrors);
+  const reason = startBlockedReason(hasErrors);
   const maxPlayers = draftNumber(config, draft, "maxPlayers");
   const duration = draftNumber(config, draft, "matchDurationSeconds");
   const lockedPlayerCounts = playerChoices
     .filter((choice) => Number(choice.id) < lobby.players.length)
     .map((choice) => choice.id);
   const changeField = (field: "maxPlayers" | "matchDurationSeconds") => (value: number) => {
-    controls.setNumber(field, value);
     client.setConfig({ [field]: value });
   };
   const durationChoice = durationChoices(duration).find((choice) => choice.id === String(duration));

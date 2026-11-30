@@ -25,15 +25,24 @@ export interface ConfigDraftControls {
   readonly setNumber: (parameter: NumericConfigParameter, value: DraftNumber) => void;
   readonly setDistribution: (distribution: DistributionDraft) => void;
   readonly restore: (parameter: DraftParameter) => void;
-  readonly reset: () => void;
 }
-export function useConfigDraft(config: MatchConfig): ConfigDraftControls {
+export function useConfigDraft(
+  config: MatchConfig,
+  commit: ((changes: ConfigChanges) => void) | undefined,
+): ConfigDraftControls {
   const [draft, setDraft] = useState(emptyConfigDraft);
   const configKey = JSON.stringify(config);
   useEffect(() => setDraft(emptyConfigDraft()), [configKey]);
   const errors = useMemo(() => draftErrors(config, draft), [config, draft]);
   const changes = useMemo(() => draftChanges(config, draft), [config, draft]);
   const isDirty = useMemo(() => isDraftDirty(config, draft), [config, draft]);
+  const changesKey = JSON.stringify(changes);
+  const canCommit = errors.length === 0 && changesKey !== "{}";
+  useEffect(() => {
+    if (canCommit && commit !== undefined) {
+      commit(JSON.parse(changesKey) as ConfigChanges);
+    }
+  }, [canCommit, changesKey, commit]);
   const setNumber = useCallback(
     (parameter: NumericConfigParameter, value: DraftNumber) =>
       setDraft((current) => setDraftNumber(current, parameter, value)),
@@ -47,6 +56,5 @@ export function useConfigDraft(config: MatchConfig): ConfigDraftControls {
     (parameter: DraftParameter) => setDraft((current) => restoreDefault(current, parameter)),
     [],
   );
-  const reset = useCallback(() => setDraft(emptyConfigDraft()), []);
-  return { config, draft, errors, changes, isDirty, setNumber, setDistribution, restore, reset };
+  return { config, draft, errors, changes, isDirty, setNumber, setDistribution, restore };
 }

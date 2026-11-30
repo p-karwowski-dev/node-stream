@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import type { ConfigError } from "@node-stream/shared";
+import { useCallback, useEffect, useState } from "react";
+import type { ConfigChanges, ConfigError } from "@node-stream/shared";
 import { resolveServerUrl } from "../../browser/serverUrl.js";
 import type { GameClient } from "../../session/index.js";
 import type { ConnectionStatus, Identity, LobbyView } from "../../state/index.js";
@@ -18,7 +18,8 @@ export interface LobbyScreenProps {
 }
 export function LobbyScreen({ client, identity, lobby, configErrors, connection }: LobbyScreenProps) {
   const isHost = lobby.hostId === identity.playerId;
-  const controls = useConfigDraft(lobby.config);
+  const commitConfig = useCallback((changes: ConfigChanges) => client.setConfig(changes), [client]);
+  const controls = useConfigDraft(lobby.config, isHost ? commitConfig : undefined);
   const [activePanel, setActivePanel] = useState<LobbyPanel>("none");
   const hasStaleServerErrors = !controls.isDirty && configErrors.length > 0;
   useEffect(() => {
@@ -26,11 +27,6 @@ export function LobbyScreen({ client, identity, lobby, configErrors, connection 
       client.clearConfigErrors();
     }
   }, [client, hasStaleServerErrors]);
-  const apply = () => {
-    if (Object.keys(controls.changes).length > 0) {
-      client.setConfig(controls.changes);
-    }
-  };
   return (
     <div className="lobby-stars flex min-h-0 flex-1 flex-col">
       <LobbyHeader connection={connection} serverUrl={resolveServerUrl()} />
@@ -43,7 +39,6 @@ export function LobbyScreen({ client, identity, lobby, configErrors, connection 
             controls={controls}
             serverErrors={configErrors}
             isEditable={isHost}
-            onApply={apply}
             onClose={() => setActivePanel("none")}
           />
         </div>
