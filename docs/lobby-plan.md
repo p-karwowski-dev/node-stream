@@ -73,7 +73,8 @@ Deviations from the mock, kept on purpose:
 ## Mock look pass
 The lobby styling was brought closer to the mock without behaviour changes. The look is described in `game-ui.md` (Lobby section, items 3, 4, 5 and 12). Settled decisions:
 1. The header has no background band. The wordmark is uppercase and italic with wide letter spacing.
-2. The bottom pill is 90% wide with dividers, a vertical glass gradient and a large, less rounded blue Start Match button.
+2. The bottom pill is 90% wide with dividers, a vertical glass gradient and a large, less rounded Start Match button with a calm blue gradient, a thin light border and a faint halo.
 3. The Players, Duration and AI strategy dropdowns are transparent, with glass popover lists. HeroUI Select needed only class names on `Select`, `Select.Trigger` and `Select.Popover` and CSS in `theme.css` that sets the Select theme variables (`--select-trigger-bg*`, `--field-border*`) and overrides the popover background. No HeroUI component was replaced.
-4. Player cards are portrait glass cards. The Add Player card uses the same glass style with a large plus icon.
+4. Player cards are portrait glass cards. The Add AI card uses the same glass style with a large plus icon, and the whole card brightens slightly while the pointer is over the plus or its text. The small round remove button is replaced by a milky layer over the AI card (host view only) with a large red `PersonXmark` icon and `Remove player`.
 5. The card grid sits low in the free area, close above the bottom pill, and scrolls when many cards wrap.
+6. The Map panel has a single group, so it shows its fields without a collapsible header. The Game Options panel keeps its collapsible groups.

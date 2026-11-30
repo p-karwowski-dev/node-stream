@@ -1,4 +1,4 @@
-import { CrownDiamond, Person, Xmark } from "@gravity-ui/icons";
+import { CrownDiamond, Person, PersonXmark } from "@gravity-ui/icons";
 import { Avatar, Button, Card, Chip, Separator } from "@heroui/react";
 import type { LobbyPlayer } from "@node-stream/shared";
 export interface PlayerCardProps {
@@ -13,24 +13,23 @@ export function PlayerCard({ player, isMe, isHostPlayer, canRemove, onRemove }: 
   const isHuman = player.kind === "human";
   return (
     <Card className="player-card" data-player-id={player.id}>
+      {canRemove ? (
+        <Button
+          className="remove-player-layer"
+          variant="ghost"
+          aria-label={`Remove ${player.name}`}
+          onPress={() => onRemove(player)}
+        >
+          <PersonXmark className="remove-player-icon size-10" />
+          Remove player
+        </Button>
+      ) : null}
       <Card.Content className="relative flex flex-col items-center justify-center gap-1.5">
         {isHuman ? (
           <span
             className={`absolute left-1 top-1 size-2 rounded-full ${player.connected ? "bg-success" : "bg-muted"}`}
             title={player.connected ? "Connected" : "Disconnected"}
           />
-        ) : null}
-        {canRemove ? (
-          <Button
-            isIconOnly
-            className="absolute right-0 top-0"
-            variant="danger-soft"
-            size="sm"
-            aria-label={`Remove ${player.name}`}
-            onPress={() => onRemove(player)}
-          >
-            <Xmark />
-          </Button>
         ) : null}
         <Avatar className="player-avatar size-[4.5rem]">
           <Avatar.Fallback>

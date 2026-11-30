@@ -24,11 +24,11 @@ export function AddPlayerCard({ players, isHost, onAdd }: AddPlayerCardProps) {
     );
   }
   return (
-    <Card className="player-card">
+    <Card className="player-card add-ai-card">
       <Card.Content className="flex flex-col items-center justify-center gap-3">
-        <Button className="add-player-button" variant="ghost" onPress={() => onAdd(strategy)}>
-          <Plus className="add-player-plus size-10" />
-          Add Player
+        <Button className="add-ai-button" variant="ghost" onPress={() => onAdd(strategy)}>
+          <Plus className="add-ai-plus size-10" />
+          Add AI
         </Button>
         <Select
           className="lobby-select w-full"

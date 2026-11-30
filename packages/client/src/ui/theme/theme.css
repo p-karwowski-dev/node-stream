@@ -8,6 +8,9 @@
   --space-glow-near: #16264d;
   --space-glow-far: #1a1238;
   --glass-border: color-mix(in srgb, var(--white) 15%, transparent);
+  --glass-border-bright: color-mix(in srgb, var(--white) 28%, transparent);
+  --glass-fill-bright: color-mix(in srgb, var(--white) 6%, transparent);
+  --milky-layer: color-mix(in srgb, var(--overlay) 55%, color-mix(in srgb, var(--white) 30%, transparent));
 }
 html,
 body,
@@ -122,6 +125,9 @@ body {
     box-shadow: inset 0 1px 0 color-mix(in srgb, var(--white) 30%, transparent);
     backdrop-filter: blur(12px);
   }
+  .player-card {
+    position: relative;
+  }
   .player-avatar,
   .player-avatar [data-slot="avatar-fallback"] {
     border-radius: 9999px;
@@ -140,15 +146,66 @@ body {
   .player-card-score {
     color: var(--warning);
   }
-  .add-player-button {
+  .add-ai-card {
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      filter 150ms ease;
+  }
+  .add-ai-card:has(.add-ai-button:hover, .add-ai-button[data-focus-visible="true"]) {
+    border-color: var(--glass-border-bright);
+    background-color: var(--glass-fill-bright);
+    filter: brightness(1.15);
+  }
+  .add-ai-button {
+    --button-bg-hover: transparent;
+    --button-bg-pressed: transparent;
     display: flex;
     height: auto;
     flex-direction: column;
     gap: 0.25rem;
     padding: 0.5rem;
   }
-  .add-player-plus {
+  .add-ai-plus {
     filter: drop-shadow(0 0 0.5rem color-mix(in srgb, var(--white) 60%, transparent));
+  }
+  .remove-player-layer {
+    --button-bg: var(--milky-layer);
+    --button-bg-hover: var(--milky-layer);
+    --button-bg-pressed: var(--milky-layer);
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    width: 100%;
+    height: 100%;
+    flex-direction: column;
+    gap: 0.25rem;
+    border-radius: inherit;
+    opacity: 0;
+    backdrop-filter: blur(10px);
+    transition: opacity 150ms ease;
+  }
+  .remove-player-layer:active,
+  .remove-player-layer[data-pressed="true"] {
+    transform: none;
+  }
+  .player-card:hover .remove-player-layer,
+  .remove-player-layer[data-focus-visible="true"] {
+    opacity: 1;
+  }
+  .player-card:has(.remove-player-layer) > .card__content {
+    transition:
+      filter 150ms ease,
+      opacity 150ms ease;
+  }
+  .player-card:hover:has(.remove-player-layer) > .card__content,
+  .player-card:has(.remove-player-layer[data-focus-visible="true"]) > .card__content {
+    filter: blur(4px);
+    opacity: 0.35;
+  }
+  .remove-player-icon {
+    color: var(--danger);
   }
   .lobby-pill {
     border: 1px solid var(--glass-border);
@@ -212,19 +269,19 @@ body {
     height: 3.5rem;
     gap: 0.625rem;
     padding-inline: 2rem;
-    border: 1px solid color-mix(in srgb, var(--accent) 60%, var(--white));
+    border: 1px solid color-mix(in srgb, var(--white) 25%, transparent);
     border-radius: 0.625rem;
     background-image: linear-gradient(
       to bottom,
-      color-mix(in srgb, var(--accent) 75%, var(--white)) 0%,
-      var(--accent) 45%,
-      color-mix(in srgb, var(--accent) 70%, var(--black)) 100%
+      color-mix(in oklab, var(--accent) 72%, var(--muted)) 0%,
+      color-mix(in oklab, var(--accent) 78%, var(--black)) 55%,
+      color-mix(in oklab, var(--accent) 60%, var(--black)) 100%
     );
     box-shadow:
-      0 0 1.5rem color-mix(in srgb, var(--accent) 55%, transparent),
-      inset 0 1px 0 color-mix(in srgb, var(--white) 40%, transparent);
+      0 0 1rem color-mix(in srgb, var(--accent) 18%, transparent),
+      inset 0 1px 0 color-mix(in srgb, var(--white) 20%, transparent);
     font-size: 1.125rem;
-    font-weight: 700;
+    font-weight: 600;
   }
   .config-panel-footer {
     border-top: 1px solid var(--glass-border);

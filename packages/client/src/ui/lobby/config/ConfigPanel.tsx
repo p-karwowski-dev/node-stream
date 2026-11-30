@@ -36,6 +36,7 @@ export function ConfigPanel({ panel, controls, serverErrors, isEditable, onApply
   const visibleGroupIds = panel === "options" ? optionGroupIds : mapGroupIds;
   const visibleGroups = configGroups.filter((group) => visibleGroupIds.includes(group.id));
   const shownErrors = errors.length > 0 ? errors : serverErrors;
+  const singleGroup = visibleGroups.length === 1 ? visibleGroups[0] : undefined;
   return (
     <GlassPanel className="flex min-h-0 flex-1 flex-col">
       {isEditable ? null : <p className="readonly-note rounded-t-2xl px-5 py-2 text-sm">{readOnlyText}</p>}
@@ -54,22 +55,28 @@ export function ConfigPanel({ panel, controls, serverErrors, isEditable, onApply
             startCountdownSeconds={number("startCountdownSeconds")}
           />
         ) : null}
-        <DisclosureGroup allowsMultipleExpanded defaultExpandedKeys={visibleGroupIds}>
-          {visibleGroups.map((group) => {
-            const parameters = groupParameters(group.id);
-            return (
-              <ConfigGroup
-                key={group.id}
-                group={group}
-                parameterCount={parameters.length}
-                isDirty={parameters.some((parameter) => isFieldDirty(config, draft, parameter))}
-                hasErrors={parameters.some((parameter) => errorFor(parameter) !== undefined)}
-              >
-                <GroupFields group={group.id} controls={controls} errorFor={errorFor} isEditable={isEditable} />
-              </ConfigGroup>
-            );
-          })}
-        </DisclosureGroup>
+        {singleGroup !== undefined ? (
+          <div className="grid grid-cols-3 gap-x-4 gap-y-3 px-2 pb-4">
+            <GroupFields group={singleGroup.id} controls={controls} errorFor={errorFor} isEditable={isEditable} />
+          </div>
+        ) : (
+          <DisclosureGroup allowsMultipleExpanded defaultExpandedKeys={visibleGroupIds}>
+            {visibleGroups.map((group) => {
+              const parameters = groupParameters(group.id);
+              return (
+                <ConfigGroup
+                  key={group.id}
+                  group={group}
+                  parameterCount={parameters.length}
+                  isDirty={parameters.some((parameter) => isFieldDirty(config, draft, parameter))}
+                  hasErrors={parameters.some((parameter) => errorFor(parameter) !== undefined)}
+                >
+                  <GroupFields group={group.id} controls={controls} errorFor={errorFor} isEditable={isEditable} />
+                </ConfigGroup>
+              );
+            })}
+          </DisclosureGroup>
+        )}
       </div>
       {isEditable ? (
         <div className="config-panel-footer flex items-center justify-between gap-4 px-5 py-3">
