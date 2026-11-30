@@ -61,7 +61,7 @@ export function AddAiForm({ players, freeSeats, onAdd }: AddAiFormProps) {
           <Label>Count</Label>
           <NumberField.Group>
             <NumberField.DecrementButton />
-            <NumberField.Input />
+            <NumberField.Input className="px-1 text-center" />
             <NumberField.IncrementButton />
           </NumberField.Group>
         </NumberField>
