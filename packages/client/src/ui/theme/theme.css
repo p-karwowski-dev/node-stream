@@ -7,6 +7,7 @@
   --planet-panel-top: rgb(14 26 58 / 0.78);
   --planet-panel-bottom: rgb(8 14 34 / 0.72);
   --planet-panel-border: color-mix(in srgb, var(--white) 12%, transparent);
+  --planet-group-title-fill: rgb(12 22 50 / 0.94);
   --space-deep: #05080f;
   --space-glow-near: #16264d;
   --space-glow-far: #1a1238;
@@ -59,7 +60,9 @@ body {
     background: var(--status-growing);
   }
   .planet-group-title {
-    margin: 0.75rem 1rem 0.35rem;
+    padding: 0.75rem 1rem 0.35rem;
+    background: var(--planet-group-title-fill);
+    backdrop-filter: blur(14px);
     color: var(--row);
     font-size: 0.7rem;
     font-weight: 600;

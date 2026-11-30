@@ -45,7 +45,7 @@ export function PlanetList({ client, match, myId, selectedSourceId }: PlanetList
         {ownPlanets.length === 0 ? <p className="px-4 pt-3 text-sm text-muted">{emptyListText}</p> : null}
         {groups.map((group) => (
           <section key={group.status}>
-            <h3 className={`planet-group-title planet-status-${group.status}`}>{group.title}</h3>
+            <h3 className={`planet-group-title planet-status-${group.status} sticky top-0 z-10`}>{group.title}</h3>
             <ul>
               {group.planets.map((planet: PlanetSnapshot) => (
                 <PlanetListEntry
