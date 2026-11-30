@@ -2,7 +2,7 @@ import { PerspectiveCamera, Scene } from "three/webgpu";
 import type { WebGPURenderer } from "three/webgpu";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { PlanetId } from "@node-stream/shared";
-import { fitCameraToPlanets, limitZoomOutToWholeMap } from "./cameraFit.js";
+import { fitCameraToPlanets, limitZoomOutToWholeMap, resetCameraView, stepCameraZoom } from "./cameraFit.js";
 import type { FrameMeasurement, GpuPassKind } from "../metrics/index.js";
 import { createGpuTimer } from "./gpuTimer.js";
 import { attachPlanetPicker } from "./planetPicker.js";
@@ -22,10 +22,15 @@ export interface SpaceSceneOptions {
   readonly maxStorageBufferBindingSize: number;
 }
 export interface SpaceScene {
+  zoomIn(): void;
+  zoomOut(): void;
+  resetView(): void;
   dispose(): void;
 }
 const fieldOfViewDegrees = 50;
 const zoomSpeed = 2;
+const zoomInFactor = 0.8;
+const zoomOutFactor = 1.25;
 const timedPassKinds: readonly GpuPassKind[] = ["render", "compute"];
 export function createSpaceScene(options: SpaceSceneOptions): SpaceScene {
   const {
@@ -98,6 +103,13 @@ export function createSpaceScene(options: SpaceSceneOptions): SpaceScene {
     }
   });
   return {
+    zoomIn: () => stepCameraZoom(camera, controls, zoomInFactor),
+    zoomOut: () => stepCameraZoom(camera, controls, zoomOutFactor),
+    resetView: () => {
+      if (mapRadius !== undefined) {
+        resetCameraView(camera, controls, mapRadius);
+      }
+    },
     dispose: () => {
       void renderer.setAnimationLoop(null);
       gpuTimer.setEnabled(false);

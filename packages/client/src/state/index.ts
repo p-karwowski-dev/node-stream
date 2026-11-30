@@ -43,7 +43,7 @@ export {
   minimumDominationPlanets,
   requestedPlanetCount,
 } from "./matchEstimates.js";
-export { countdownRemainingSeconds, displayMatchTime } from "./matchClock.js";
+export { countdownRemainingSeconds, displayMatchTime, formatClock, remainingMatchSeconds } from "./matchClock.js";
 export { claimHintText, rejectionText, winnerLine } from "./noticeText.js";
 export { choosePlanet } from "./planetChoice.js";
 export { emptyStatusWindow, planetStatuses, pushStatusTick, statusWindowTicks } from "./planetStatus.js";

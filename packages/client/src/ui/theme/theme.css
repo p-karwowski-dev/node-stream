@@ -40,10 +40,11 @@ body {
   .planet-row {
     --planet-row-tint: var(--status-other);
     --planet-row-strength: 40%;
+    --planet-row-fade: 55%;
     background: linear-gradient(
       to left,
       color-mix(in srgb, var(--planet-row-tint) var(--planet-row-strength), transparent) 0%,
-      transparent 60%
+      transparent var(--planet-row-fade)
     );
   }
   .planet-row-attacked {
@@ -57,18 +58,42 @@ body {
   }
   .planet-row-selected {
     --planet-row-strength: 70%;
+    --planet-row-fade: 92%;
   }
-  .planet-status-legend {
-    border-block: 1px solid var(--glass-border);
-  }
-  .planet-status-dot-attacked {
+  .planet-orb-attacked {
     background: var(--status-attacked);
   }
-  .planet-status-dot-growing {
+  .planet-orb-growing {
     background: var(--status-growing);
   }
-  .planet-status-dot-other {
+  .planet-orb-other {
     background: var(--status-other);
+  }
+  .planet-list-live-dot {
+    background: var(--success);
+  }
+  .planet-group-header {
+    background: color-mix(in srgb, var(--black) 45%, transparent);
+    backdrop-filter: blur(8px);
+  }
+  .planet-group-header-attacked {
+    color: var(--status-attacked);
+  }
+  .planet-group-header-growing {
+    color: var(--status-growing);
+  }
+  .planet-group-header-other {
+    color: color-mix(in srgb, var(--status-other) 60%, transparent);
+  }
+  .match-timer,
+  .zoom-controls {
+    border: 1px solid var(--glass-border);
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--black) 40%, transparent);
+    backdrop-filter: blur(12px);
+  }
+  .zoom-button:hover {
+    background: color-mix(in srgb, var(--white) 15%, transparent);
   }
   .config-group + .config-group {
     border-top: 1px solid var(--glass-border);

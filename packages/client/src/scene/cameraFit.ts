@@ -21,6 +21,7 @@ export function fitCameraToPlanets(
   camera.position.copy(sphere.center).addScaledVector(viewDirection, radius * distanceRatio);
   camera.near = radius * nearRatio;
   controls.target.copy(sphere.center);
+  controls.minDistance = radius * distanceRatio;
   limitZoomOutToWholeMap(camera, controls, radius);
   return radius;
 }
@@ -31,5 +32,17 @@ export function limitZoomOutToWholeMap(camera: PerspectiveCamera, controls: Orbi
   controls.maxDistance = Math.max(mapRadius * distanceRatio, wholeMapDistance);
   camera.far = Math.max(mapRadius * farRatio, controls.maxDistance + mapRadius * wholeMapMargin);
   camera.updateProjectionMatrix();
+  controls.update();
+}
+
+export function stepCameraZoom(camera: PerspectiveCamera, controls: OrbitControls, factor: number): void {
+  const offset = camera.position.clone().sub(controls.target);
+  const distance = Math.min(Math.max(offset.length() * factor, controls.minDistance), controls.maxDistance);
+  camera.position.copy(controls.target).addScaledVector(offset.normalize(), distance);
+  controls.update();
+}
+
+export function resetCameraView(camera: PerspectiveCamera, controls: OrbitControls, mapRadius: number): void {
+  camera.position.copy(controls.target).addScaledVector(viewDirection, mapRadius * distanceRatio);
   controls.update();
 }
